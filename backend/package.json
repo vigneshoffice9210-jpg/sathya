@@ -1,0 +1,19 @@
+{
+  "name": "sathya-infosystems-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Database, server logic and admin actions for the Sathya Infosystems website (used by ../frontend).",
+  "type": "module",
+  "scripts": {
+    "db:setup": "node scripts/setup-db.mjs",
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:seed-sql": "node scripts/build-seed-sql.mjs",
+    "db:dump": "node scripts/dump-db.mjs",
+    "create-admin": "node scripts/create-admin.mjs"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "mysql2": "^3.27.0",
+    "nodemailer": "^10.6.7"
+  }
+}

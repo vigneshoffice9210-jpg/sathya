@@ -1,0 +1,166 @@
+import { cache } from "react";
+import { query } from "./db";
+import { DEFAULT_CATEGORIES, DEFAULT_PAGES, DEFAULT_POSTS, DEFAULT_SETTINGS } from "./defaults";
+import { parseMenu } from "./format";
+
+// Public read helpers. If the database is unreachable, pages fall back to the
+// built-in default content (and the error is logged) instead of crashing.
+
+function logDbError(where, err) {
+  console.error(`[db] ${where} failed – using default content:`, err.code || err.message);
+}
+
+const toLines = (text) =>
+  String(text || "")
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+const toParagraphs = (text) =>
+  String(text || "")
+    .split(/\r?\n\s*\r?\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+function shapeService(s, category) {
+  return {
+    ...s,
+    categorySlug: category.slug,
+    categoryName: category.name,
+    paragraphs: toParagraphs(s.content),
+    featureList: toLines(s.features),
+    href: `/services/${category.slug}/${s.slug}`,
+  };
+}
+
+function shapeCategory(c, services) {
+  const shaped = { ...c, href: `/services/${c.slug}` };
+  shaped.services = services.map((s) => shapeService(s, shaped));
+  return shaped;
+}
+
+const fallbackCategories = () =>
+  DEFAULT_CATEGORIES.map((c, i) =>
+    shapeCategory({ id: i + 1, sort_order: i, ...c }, c.services.map((s, j) => ({ id: j + 1, image_url: null, ...s })))
+  );
+
+function withMenus(s) {
+  return {
+    ...s,
+    menus: {
+      header: parseMenu(s.header_menu, DEFAULT_SETTINGS.header_menu),
+      footer: parseMenu(s.footer_menu, DEFAULT_SETTINGS.footer_menu),
+      bottom: parseMenu(s.footer_bottom_menu, DEFAULT_SETTINGS.footer_bottom_menu),
+    },
+    copyright: String(s.footer_copyright || "").replaceAll("{year}", String(new Date().getFullYear())),
+  };
+}
+
+/** Email (SMTP) settings: read only by lib/mail.js and the admin settings page. */
+export const PRIVATE_SETTING_KEYS = ["smtp_host", "smtp_port", "smtp_secure", "smtp_user", "smtp_pass", "mail_from", "mail_from_name", "notify_to"];
+const publicDefaults = (s) => { for (const k of PRIVATE_SETTING_KEYS) delete s[k]; return s; };
+
+/** Site settings with defaults filled in, plus parsed menus (settings.menus.header / footer / bottom). */
+export const getSettings = cache(async () => {
+  try {
+    const rows = await query("SELECT setting_key, setting_value FROM settings");
+    const fromDb = Object.fromEntries(rows.map((r) => [r.setting_key, r.setting_value]));
+    for (const k of PRIVATE_SETTING_KEYS) delete fromDb[k]; // mail server details never reach page code
+    return withMenus(publicDefaults({ ...DEFAULT_SETTINGS, ...fromDb }));
+  } catch (err) {
+    logDbError("getSettings", err);
+    return withMenus(publicDefaults({ ...DEFAULT_SETTINGS }));
+  }
+});
+
+/** All categories, each with its published services, in display order. */
+export const getCategories = cache(async () => {
+  try {
+    const cats = await query("SELECT * FROM service_categories ORDER BY sort_order, name");
+    const services = await query(
+      "SELECT * FROM services WHERE is_published = 1 ORDER BY sort_order, title"
+    );
+    return cats.map((c) => shapeCategory(c, services.filter((s) => s.category_id === c.id)));
+  } catch (err) {
+    logDbError("getCategories", err);
+    return fallbackCategories();
+  }
+});
+
+export const getCategory = cache(async (slug) => {
+  const cats = await getCategories();
+  return cats.find((c) => c.slug === slug) ?? null;
+});
+
+export const getService = cache(async (categorySlug, slug) => {
+  const cat = await getCategory(categorySlug);
+  if (!cat) return null;
+  const service = cat.services.find((s) => s.slug === slug);
+  return service ? { service, category: cat } : null;
+});
+
+/* ---------------- Pages (hero text + SEO of the fixed pages) ---------------- */
+
+export const getPage = cache(async (key) => {
+  const base = DEFAULT_PAGES[key];
+  try {
+    const row = await query("SELECT * FROM pages WHERE page_key = ? LIMIT 1", [key]);
+    if (!row[0]) return { key, ...base };
+    const r = row[0];
+    // Empty fields fall back to the default text, so a page never shows a blank heading.
+    return {
+      key, ...base,
+      eyebrow: r.eyebrow || base.eyebrow,
+      title: r.title || base.title,
+      lead: r.lead || base.lead,
+      meta_title: r.meta_title || base.meta_title,
+      meta_description: r.meta_description || base.meta_description,
+    };
+  } catch (err) {
+    logDbError("getPage", err);
+    return { key, ...base };
+  }
+});
+
+/** Next.js metadata object for a fixed page. */
+export async function pageMetadata(key, extra = {}) {
+  const p = await getPage(key);
+  return {
+    title: key === "home" ? { absolute: p.meta_title } : p.meta_title,
+    description: p.meta_description,
+    alternates: { canonical: p.path },
+    openGraph: { title: p.meta_title, description: p.meta_description, url: p.path },
+    ...extra,
+  };
+}
+
+/* ---------------- Blog ---------------- */
+
+const toTags = (t) => String(t || "").split(",").map((s) => s.trim()).filter(Boolean);
+
+function shapePost(p) {
+  return { ...p, href: `/blog/${p.slug}`, tagList: toTags(p.tags), author: p.author_name || "Sathya Infosystems Team" };
+}
+
+const fallbackPosts = () =>
+  DEFAULT_POSTS.map((p, i) => shapePost({ id: i + 1, status: "published", ...p, published_at: new Date(p.published_at) }));
+
+/** Published posts, newest first (posts scheduled for a future date stay hidden until then). */
+export const getPublishedPosts = cache(async () => {
+  try {
+    const rows = await query(
+      `SELECT p.*, a.name AS author_name FROM blog_posts p LEFT JOIN admins a ON a.id = p.author_id
+       WHERE p.status = 'published' AND p.published_at <= UTC_TIMESTAMP()
+       ORDER BY p.published_at DESC, p.id DESC`
+    );
+    return rows.map(shapePost);
+  } catch (err) {
+    logDbError("getPublishedPosts", err);
+    return fallbackPosts();
+  }
+});
+
+export const getPost = cache(async (slug) => {
+  const posts = await getPublishedPosts();
+  return posts.find((p) => p.slug === slug) ?? null;
+});
