@@ -4,6 +4,7 @@ import { requestInfo } from "@backend/lib/request";
 import { EMAIL_RE } from "@backend/lib/validation";
 import { botAnswer } from "@backend/lib/chatbot";
 import { after } from "next/server";
+import { logEvent } from "@backend/lib/logs";
 import { notifyTeamOfVisitorMessage, sendLiveChatEmail } from "@backend/lib/mail";
 import {
   addLiveMessage, botContext, getVisitorChat, isTeamOnline, loadLiveMessages, newChatToken, setChatCookie,
@@ -67,6 +68,7 @@ export async function GET(request) {
     return json({ ...(await chatState(chat, afterId, searchParams.get("seen") === "1")), online });
   } catch (err) {
     console.error("[live-chat] GET failed:", err.code || err.message);
+    logEvent("error", "chat", "The website chat couldn't load messages", { details: err });
     return fail("Chat is unavailable right now.", 503);
   }
 }
@@ -101,6 +103,7 @@ export async function POST(request) {
     return fail("Unknown action.");
   } catch (err) {
     console.error("[live-chat] POST failed:", err.code || err.message);
+    logEvent("error", "chat", "A website chat message couldn't be saved", { details: err });
     return fail("We couldn't send your message just now. Please try again in a moment.", 503);
   }
 }

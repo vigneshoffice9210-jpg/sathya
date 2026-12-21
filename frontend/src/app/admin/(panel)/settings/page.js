@@ -90,7 +90,7 @@ export default async function SettingsPage({ searchParams }) {
           <div className="a-card">
             <div className="a-form__row">
               <Field s={s} name="phone" label="Phone *" maxLength={40} />
-              <Field s={s} name="email" label="Email *" type="email" maxLength={190} hint="Shown on the website. Enquiry notifications go to the address set on the server." />
+              <Field s={s} name="email" label="Email *" type="email" maxLength={190} hint="Shown on the website. Where enquiry emails go is set in the Email tab." />
             </div>
             <div className="a-field">
               <label htmlFor="address">Address</label>
@@ -176,7 +176,7 @@ export default async function SettingsPage({ searchParams }) {
           {/* Email */}
           <div className="a-card">
             <Switch s={s} name="mail_enabled" label="Send emails from the website"
-              hint="Notifies your team about new chats and enquiries, and emails visitors your chat replies when they've left the site." />
+              hint="Notifies your team about new enquiries and chats, can thank customers automatically, and emails visitors your chat replies when they've left the site. Every email sent (or failed) is listed in Error logs." />
             {usingEnv && <div className="a-alert a-alert--warn">Emails currently use the SMTP settings in the server's backend/.env file. Fill in this form and switch it on to manage email here instead.</div>}
 
             <fieldset className="a-fieldset">
@@ -227,6 +227,31 @@ export default async function SettingsPage({ searchParams }) {
             </fieldset>
 
             <fieldset className="a-fieldset">
+              <legend>Contact form emails</legend>
+              <div className="a-form__row">
+                <Switch s={s} name="form_notify" label="Email the team about each new enquiry" hint="Includes all the details. Reply to the email to answer the customer directly." />
+                <Field s={s} name="form_notify_to" label="Send enquiries to (optional)" maxLength={500} placeholder="sales@yourdomain.com"
+                  hint="Up to 5 addresses. Leave empty to use the team addresses above." />
+              </div>
+              <Switch s={s} name="form_autoreply" label="Send the customer a thank-you email"
+                hint="Sent straight after they submit the contact form, so they know the message arrived." />
+              <Field s={s} name="form_autoreply_subject" label="Thank-you email subject" maxLength={200} />
+              <div className="a-field">
+                <label htmlFor="form_autoreply_message">Thank-you email message</label>
+                <textarea id="form_autoreply_message" name="form_autoreply_message" rows={7} maxLength={3000} defaultValue={s.form_autoreply_message} />
+                <small className="a-hint">You can use <code>{"{first_name}"}</code>, <code>{"{name}"}</code>, <code>{"{service}"}</code>, <code>{"{site}"}</code>, <code>{"{phone}"}</code> and <code>{"{email}"}</code>. They're replaced with the customer's details and your contact details.</small>
+              </div>
+            </fieldset>
+
+            <fieldset className="a-fieldset">
+              <legend>Newsletter emails</legend>
+              <div className="a-form__row">
+                <Switch s={s} name="newsletter_notify" label="Email the team when someone subscribes" />
+                <Switch s={s} name="newsletter_welcome" label="Send new subscribers a welcome email" />
+              </div>
+            </fieldset>
+
+            <fieldset className="a-fieldset">
               <legend>Website chat emails</legend>
               <div className="a-form__row">
                 <Switch s={s} name="chat_notify_new" label="Email the team when a visitor starts a chat" />
@@ -239,6 +264,7 @@ export default async function SettingsPage({ searchParams }) {
             </fieldset>
 
             <TestEmailButton defaultTo={admin.email} />
+            <p className="a-hint">Emails not arriving? <a href="/admin/logs?source=email">See the email log</a> for the exact reason each one failed.</p>
           </div>
         </Tabs>
         <datalist id="all-pages">{pages.map((p) => <option key={p.href} value={p.href}>{p.label}</option>)}</datalist>

@@ -9,15 +9,19 @@ import { can, roleLabel } from "@backend/lib/permissions";
 import { initials } from "@backend/lib/format";
 import { unreadTotal } from "@backend/lib/chat";
 import { liveUnreadTotal, touchPresence } from "@backend/lib/livechat";
+import { errorCount } from "@backend/lib/logs";
+import { newSubmissionsTotal } from "@backend/lib/forms";
 
 export default async function PanelLayout({ children }) {
   const admin = await requireAdmin();
-  const [enq, chat, live, settings] = await Promise.all([
+  const [enq, chat, live, settings, , errs, formsNew] = await Promise.all([
     can(admin, "enquiries") ? queryOne("SELECT COUNT(*) AS n FROM enquiries WHERE status = 'new'") : null,
     unreadTotal(admin.id).catch(() => 0),
     can(admin, "livechat") ? liveUnreadTotal() : 0,
     getSettings(),
     can(admin, "livechat") ? touchPresence(admin.id) : null,
+    can(admin, "logs") ? errorCount() : 0,
+    can(admin, "forms") ? newSubmissionsTotal() : 0,
   ]);
 
   // Only show what this person's role may use
@@ -37,6 +41,7 @@ export default async function PanelLayout({ children }) {
       items: [
         ...item("livechat", "/admin/live-chat", "Website chat", "chat", "livechat"),
         ...item("enquiries", "/admin/enquiries", "Enquiries", "inbox", "enquiries"),
+        ...item("forms", "/admin/forms", "Forms", "file", "forms"),
         ...item("subscribers", "/admin/subscribers", "Subscribers", "mail"),
       ],
     },
@@ -49,9 +54,17 @@ export default async function PanelLayout({ children }) {
       ],
     },
     {
+      title: "Google",
+      items: [
+        ...item("sitekit", "/admin/site-kit", "Site Kit", "trend"),
+        ...item("tracking", "/admin/tracking", "Tags & tracking", "tag"),
+      ],
+    },
+    {
       title: "Settings",
       items: [
         ...item("settings", "/admin/settings", "Site settings", "sliders"),
+        ...item("logs", "/admin/logs", "Error logs", "alert", "errors"),
         { href: "/admin/account", label: "My account", icon: "user" },
       ],
     },
@@ -64,7 +77,7 @@ export default async function PanelLayout({ children }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={settings.logo_url} alt={settings.logo_alt || settings.site_name} />
         </Link>
-        <AdminNav groups={groups} initialBadges={{ enquiries: Number(enq?.n || 0), chat, livechat: live }} />
+        <AdminNav groups={groups} initialBadges={{ enquiries: Number(enq?.n || 0), chat, livechat: live, errors: errs, forms: formsNew }} />
         <div className="a-side__foot">
           <a href="/" target="_blank" rel="noopener"><AIcon name="external" size={16} /> View website</a>
         </div>

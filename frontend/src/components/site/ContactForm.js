@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { submitEnquiry } from "@backend/actions/site-actions";
+import { track } from "./track";
 import { enquiryRules, ENQUIRY_LIMITS } from "@backend/lib/validation";
 import { toast } from "./toast";
 
@@ -87,6 +88,7 @@ export default function ContactForm({ serviceGroups, budgets, initialService = "
         const firstName = values.name.trim().split(" ")[0];
         setStatus({ type: "success", text: `Thank you, ${firstName}! Your message has been sent. We'll get back to you within one business day.` });
         toast("Message sent successfully ✓");
+        track("generate_lead", { form: "contact", service: values.service || "", budget: values.budget || "" });
         setValues({ ...EMPTY });
         setErrors({});
         setTouched({});

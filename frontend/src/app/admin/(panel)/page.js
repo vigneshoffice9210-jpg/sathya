@@ -5,6 +5,8 @@ import { query, queryOne } from "@backend/lib/db";
 import { can } from "@backend/lib/permissions";
 import { ACTION_LABELS } from "@backend/lib/activity";
 import { fmtDateTime, initials, STATUS_LABELS, timeAgo } from "@backend/lib/format";
+import { logSummary } from "@backend/lib/logs";
+import { getTrackingConfig, googleConnection } from "@backend/lib/integrations";
 
 export const metadata = { title: "Dashboard" };
 
@@ -19,12 +21,13 @@ export default async function Dashboard({ searchParams }) {
   const leads = can(admin, "enquiries");
   const seeAll = can(admin, "activity");
 
-  const [counts, recent, perDay, activity] = await Promise.all([
+  const [counts, recent, perDay, activity, logs, tracking, google] = await Promise.all([
     queryOne(`SELECT
         (SELECT COUNT(*) FROM enquiries WHERE status = 'new') AS new_enquiries,
         (SELECT COUNT(*) FROM enquiries WHERE created_at > UTC_TIMESTAMP() - INTERVAL 30 DAY) AS month_enquiries,
         (SELECT COUNT(*) FROM enquiries) AS total_enquiries,
         (SELECT COUNT(*) FROM subscribers WHERE status = 'subscribed') AS subscribers,
+        (SELECT COUNT(*) FROM form_submissions WHERE status = 'new') AS form_new,
         (SELECT COUNT(*) FROM services WHERE is_published = 1) AS services,
         (SELECT COUNT(*) FROM services WHERE meta_title IS NULL OR meta_description IS NULL OR meta_title = '' OR meta_description = '') AS services_noseo,
         (SELECT COUNT(*) FROM blog_posts WHERE status = 'published' AND published_at <= UTC_TIMESTAMP()) AS posts,
@@ -38,6 +41,9 @@ export default async function Dashboard({ searchParams }) {
     seeAll
       ? query("SELECT admin_name, action, summary, created_at FROM activity_log WHERE action <> 'login_failed' ORDER BY id DESC LIMIT 8")
       : query("SELECT admin_name, action, summary, created_at FROM activity_log WHERE admin_id = ? ORDER BY id DESC LIMIT 8", [admin.id]),
+    can(admin, "logs") ? logSummary() : null,
+    can(admin, "tracking") ? getTrackingConfig() : null,
+    can(admin, "sitekit") ? googleConnection() : null,
   ]);
 
   // Last 14 days (IST), filling gaps with zero
@@ -53,6 +59,7 @@ export default async function Dashboard({ searchParams }) {
   const cards = [
     leads && ["New enquiries", counts.new_enquiries, "/admin/enquiries?status=new", "inbox", counts.new_enquiries > 0 ? "hot" : ""],
     leads && ["Enquiries (30 days)", counts.month_enquiries, "/admin/enquiries", "chart", ""],
+    can(admin, "forms") && ["New form submissions", counts.form_new, "/admin/forms", "file", counts.form_new > 0 ? "hot" : ""],
     can(admin, "subscribers") && ["Subscribers", counts.subscribers, "/admin/subscribers", "mail", ""],
     ["Live services", counts.services, "/admin/services", "layers", ""],
     can(admin, "blog") && ["Published posts", counts.posts, "/admin/blog?status=published", "pen", ""],
@@ -63,12 +70,18 @@ export default async function Dashboard({ searchParams }) {
     can(admin, "blog") && ["Write a blog post", "/admin/blog/new", "pen"],
     can(admin, "content") && ["Add a service", "/admin/services/new", "plus"],
     leads && ["Reply to enquiries", "/admin/enquiries?status=new", "inbox"],
+    can(admin, "forms") && ["Build a form", "/admin/forms", "file"],
     can(admin, "seo") && ["Edit page SEO", "/admin/pages", "file"],
     can(admin, "settings") && ["Change logo & menus", "/admin/settings", "sliders"],
+    can(admin, "sitekit") && ["See Google stats", "/admin/site-kit", "trend"],
     ["Open team chat", "/admin/chat", "chat"],
   ].filter(Boolean);
 
   const health = [
+    logs?.errors_24h > 0 && [`${logs.errors_24h} error${logs.errors_24h > 1 ? "s" : ""} on the website in the last 24 hours`, "/admin/logs?level=error"],
+    logs?.emails_failed_7d > 0 && [`${logs.emails_failed_7d} email${logs.emails_failed_7d > 1 ? "s" : ""} couldn't be sent this week`, "/admin/logs?source=email&level=error"],
+    tracking && !tracking.gtm && !tracking.ga4 && ["No Google Analytics or Tag Manager on the website yet", "/admin/tracking"],
+    google && !google.account && can(admin, "google") && ["Connect Google to see search and visitor stats in Site Kit", "/admin/site-kit/connect"],
     counts.services_noseo > 0 && can(admin, "seo") && [`${counts.services_noseo} service${counts.services_noseo > 1 ? "s" : ""} without a meta title or description`, "/admin/services?status=noseo"],
     counts.posts_noseo > 0 && can(admin, "blog") && [`${counts.posts_noseo} blog post${counts.posts_noseo > 1 ? "s" : ""} without a meta title or description`, "/admin/blog"],
     counts.drafts > 0 && can(admin, "blog") && [`${counts.drafts} draft post${counts.drafts > 1 ? "s" : ""} waiting to be published`, "/admin/blog?status=draft"],

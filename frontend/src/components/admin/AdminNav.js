@@ -28,9 +28,12 @@ export default function AdminNav({ groups, initialBadges }) {
     const t = setInterval(refresh, 30000);
     const onChat = (e) => setBadges((b) => ({ ...b, chat: e.detail }));
     const onLive = (e) => setBadges((b) => ({ ...b, livechat: e.detail }));
+    const onErrorsSeen = () => { setBadges((b) => ({ ...b, errors: 0 })); refresh(); };
     window.addEventListener("admin:chat-unread", onChat);
     window.addEventListener("admin:livechat-unread", onLive);
+    window.addEventListener("admin:errors-seen", onErrorsSeen);
     return () => {
+      window.removeEventListener("admin:errors-seen", onErrorsSeen);
       stopped = true; clearInterval(t);
       window.removeEventListener("admin:chat-unread", onChat);
       window.removeEventListener("admin:livechat-unread", onLive);

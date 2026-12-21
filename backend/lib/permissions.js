@@ -8,11 +8,11 @@ export const ROLES = {
   },
   editor: {
     label: "Editor",
-    description: "Manages content and leads: services, pages, blog posts, enquiries and subscribers.",
+    description: "Manages content and leads: services, pages, blog posts, forms, enquiries and subscribers.",
   },
   seo: {
     label: "SEO",
-    description: "Writes and publishes blog posts, and edits search-engine titles and descriptions of every page and service.",
+    description: "Writes and publishes blog posts, edits search-engine titles and descriptions, sees Site Kit reports and manages tracking codes.",
   },
 };
 
@@ -27,11 +27,16 @@ const PERMISSIONS = {
   seo: ALL, //                                        edit meta titles / descriptions of services, categories and pages
   content: ["administrator", "editor"], //            edit service and page content, restore their versions
   enquiries: ["administrator", "editor"],
+  forms: ["administrator", "editor"], //              build forms and read what visitors send
   subscribers: ["administrator", "editor"],
   categories: ["administrator"],
   users: ["administrator"],
   settings: ["administrator"],
   activity: ["administrator"],
+  sitekit: ["administrator", "seo"], //               view Google Search Console, Analytics and PageSpeed reports
+  tracking: ["administrator", "seo"], //              Tag Manager / Analytics IDs, site verification, cookie banner
+  google: ["administrator"], //                       connect the Google account, custom code in the page
+  logs: ["administrator"], //                         error & email logs
 };
 
 /** Human-readable list for the Users page. */
@@ -42,10 +47,15 @@ export const PERMISSION_LABELS = [
   ["seo", "Edit SEO titles & descriptions"],
   ["content", "Edit services & page content"],
   ["enquiries", "Enquiries & subscribers"],
+  ["forms", "Forms & form submissions"],
   ["categories", "Service categories"],
   ["users", "Team members & roles"],
   ["settings", "Site settings (logo, menus, header, footer)"],
   ["activity", "Activity log"],
+  ["sitekit", "Site Kit (Search Console, Analytics, PageSpeed)"],
+  ["tracking", "Tags & tracking codes"],
+  ["google", "Connect Google, custom code"],
+  ["logs", "Error & email logs"],
 ];
 
 export function can(user, permission) {

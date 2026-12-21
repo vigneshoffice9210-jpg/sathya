@@ -5,11 +5,20 @@ import Preloader from "@/components/site/Preloader";
 import Toaster from "@/components/site/Toaster";
 import ChatWidget from "@/components/site/ChatWidget";
 import JsonLd from "@/components/JsonLd";
+import TrackingTags from "@/components/site/TrackingTags";
+import { getTrackingConfig } from "@backend/lib/integrations";
 import { getCategories, getSettings } from "@backend/lib/data";
 import { absoluteUrl } from "@backend/lib/site";
 
+// Search Console / Bing ownership tags (Admin → Tags & tracking)
+export async function generateMetadata() {
+  const t = await getTrackingConfig();
+  const other = t.bingVerification ? { "msvalidate.01": t.bingVerification } : undefined;
+  return t.googleVerification || other ? { verification: { ...(t.googleVerification && { google: t.googleVerification }), ...(other && { other }) } } : {};
+}
+
 export default async function SiteLayout({ children }) {
-  const [settings, categories] = await Promise.all([getSettings(), getCategories()]);
+  const [settings, categories, tracking] = await Promise.all([getSettings(), getCategories(), getTrackingConfig()]);
   const sameAs = ["facebook", "instagram", "linkedin", "twitter"].map((k) => settings[k]).filter(Boolean);
 
   return (
@@ -24,6 +33,7 @@ export default async function SiteLayout({ children }) {
       <main>{children}</main>
       <Footer />
       <Toaster />
+      <TrackingTags config={tracking} />
       {settings.chat_enabled !== "0" && (
         <ChatWidget
           config={{ title: settings.chat_title, welcome: settings.chat_welcome, logo: settings.logo_url, siteName: settings.site_name }}

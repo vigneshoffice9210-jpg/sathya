@@ -18,6 +18,7 @@ Next.js 16 (React 19) website with a MySQL database and a built-in admin panel.
   - **Website chat:** a chat button at the bottom right of every public page. An assistant answers common questions instantly (services, prices, timelines, contact details); visitors then leave their name and email to talk to the team. Replies are sent from **Website chat** in the admin, with unread badges and a sound alert. Chats can be closed, reopened, saved as an enquiry or deleted. Visitors see "team online" while an Administrator or Editor has the admin open. Chat emails are set up under **Site settings → Email** (see below).
   - **Team chat:** internal team channel plus private one-to-one messages between admin users.
   - **Site settings** (tabs): email/SMTP for notifications, site name and logo upload, contact details, header menu and button, footer text/menus/toggles, social links, statistics and live chat (on/off, title, welcome and away messages).
+  - **Forms:** build any number of forms (quote, callback, careers, feedback…) without code, each with its own page and embeddable in blog posts, fully validated in the browser and on the server (see below).
   - Enquiries (follow-up status and notes), subscribers (CSV export), user management, and your own profile/password.
 - **SEO:**
   - Server-rendered pages, with a unique title, description and canonical URL on every page.
@@ -81,6 +82,7 @@ Before going live:
 3. Serve the site over HTTPS through a reverse proxy (Nginx, Apache or your host's load balancer) in front of `npm start`. Don't expose port 3000 directly. The admin sign-in cookie is only sent over HTTPS in production, and the sign-in/form limits rely on the proxy adding the real visitor address to `X-Forwarded-For` (Nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`).
 4. Optional: set up email under **Site settings → Email** in the admin (or use the `SMTP_*` values in `backend/.env` as a fallback).
 5. Sign in to `/admin` → **Site settings** and enter your real phone number, email, address, social links and statistics.
+6. Optional: add your Tag Manager / Analytics IDs and Search Console verification under **Google → Tags & tracking**, and connect **Site Kit**.
 
 ## Roles
 
@@ -90,20 +92,66 @@ Before going live:
 | Services & pages: SEO title/description | ✓ | ✓ | ✓ |
 | Services & pages: all other content, restore versions | ✓ | ✓ | – |
 | Enquiries, subscribers, website chat | ✓ | ✓ | – |
+| Forms: build forms, read and export submissions | ✓ | ✓ | – |
+| Site Kit reports, tags & tracking codes | ✓ | – | ✓ |
 | Categories, site settings, users, activity log | ✓ | – | – |
+| Connect Google, custom code, error logs | ✓ | – | – |
 
 The full matrix is also shown in the admin under **Users**. There must always be at least one active administrator; the panel won't let you remove or demote the last one.
 
 ## Email (Site settings → Email)
 
-Administrators can set up outgoing email in the admin without editing files: SMTP server, port, security (STARTTLS / SSL / none), login, sender and who receives notifications (up to 5 addresses, or the contact email by default). **Send test email** checks the saved settings. Switches:
+Administrators set up outgoing email in the admin without editing files: SMTP server, port, security (STARTTLS / SSL / none), login, sender and who receives notifications (up to 5 addresses, or the contact email by default). **Send test email** checks the saved settings.
 
-- **New chat:** email the team when a visitor starts a chat with the team.
-- **Messages while offline:** when nobody is signed in to the admin, email the team about new visitor messages (at most one email per chat every 10 minutes).
-- **Email replies to visitors:** if the visitor has left the page, email them the reply (at most one every 10 minutes per chat).
-- **Transcript on close:** email the visitor a copy of the conversation when the chat is closed.
+- **Contact form:** email the team about each enquiry (optionally to its own addresses, e.g. sales@), and optionally send the customer a thank-you email. Its subject and text can be edited and use `{first_name}`, `{name}`, `{service}`, `{site}`, `{phone}`, `{email}`.
+- **Newsletter:** tell the team about new subscribers, and/or send subscribers a welcome email.
+- **Website chat:** new chat, messages while nobody is online (max one email per chat per 10 minutes), replies to visitors who left the page, transcript on close.
 
-Enquiries from the contact form use the same settings. While email is switched off in the admin, the `SMTP_*` values in `backend/.env` are used if they are set.
+Emails are sent after the visitor gets their answer, so a slow mail server never delays the form. Every email sent or failed is listed in **Error logs**. While email is switched off in the admin, the `SMTP_*` values in `backend/.env` are used if set.
+
+## Forms (Leads → Forms)
+
+Administrators and Editors build as many forms as they need, without code.
+
+- **Start from a template** (Contact us, Quote request, Request a callback, Job application, Feedback) or a blank form. New forms start switched off. Make one live with the switch.
+- **13 question types:** short text, email, phone, long text, number, dropdown, single choice, multiple choice, agree box, date, website link, plus section headings and paragraphs. Each question can be required, half-width, and have a placeholder and help text. Move questions up and down, duplicate or delete them. A live preview beside the editor shows the form as visitors will see it, with working validation.
+- **Validation rules per question:** min/max length (with a character counter); letters only, digits, letters and digits, PIN code or GSTIN; Indian 10-digit mobile or any phone number; number range; future-only or past-only dates; how many checkboxes may be picked. The same rules (`backend/lib/form-builder.js`) run in the browser (errors appear when a field is left, clear as soon as it is fixed, and focus jumps to the first problem on send) and again on the server, so nothing invalid is saved.
+- **Where it appears:** its own page at `/forms/<address>` (not indexed by search engines), and inside any blog post by putting `[[form:<address>]]` on a line of its own. Both are shown with copy buttons in the builder.
+- **After sending:** thank-you message or redirect to a page; an email to the team (the form's own addresses or the default ones from Site settings → Email) with Reply-To set to the sender; an optional confirmation email to the sender with placeholders such as `{first_name}`, `{form}` and any question (`{phone}`, `{budget}`…). Each form sends a `generate_lead` event to Tags & tracking.
+- **Spam protection:** a hidden trap field, a minimum fill time and a per-visitor limit of sends per hour (set per form).
+- **Submissions:** a sidebar badge and dashboard card count new ones. Filter by new/read/archived, search any answer, open one to see every answer (opening marks it read), reply by email, archive or delete, mark all as read, and download as CSV (Excel-safe).
+
+## Error logs (Settings → Error logs)
+
+Administrators see problems without opening the server: failed emails (with the mail server's exact answer), crashes in pages, API routes and form actions (via Next.js `instrumentation.js`), database errors, Google connection problems and JavaScript errors in visitors' browsers (limited per visitor). Common problems show a "Fix it" hint. Sent emails are logged too. Filter by type, area or text. Entries are kept for 90 days and passwords/keys are removed from messages. A red badge in the sidebar counts new errors, and the dashboard warns about errors in the last 24 hours.
+
+## Tags & tracking (Google → Tags & tracking)
+
+Paste an ID and save. The website then loads it on every public page (never in the admin):
+
+- **Google Tag Manager** (GTM-…), **Google Analytics 4** (G-…), **Google Ads** (AW-…) with an optional conversion label for enquiries.
+- **Events:** `generate_lead` (contact form sent), `sign_up` (newsletter), `chat_start` (chat with the team).
+- **Site verification** for Google Search Console and Bing. Pasting the whole `<meta>` tag works.
+- **Cookie banner** with Google Consent Mode v2: tags store nothing until the visitor accepts.
+- **Custom code** for the `<head>` / after `<body>` (administrators only), e.g. Microsoft Clarity or Meta Pixel.
+
+## Site Kit (Google → Site Kit)
+
+A dashboard like the WordPress Site Kit plugin:
+
+- **Search Console:** clicks, impressions, CTR and position, with the change from the previous period, a daily chart, top searches and top pages.
+- **Analytics 4:** visitors, new visitors, page views, visit length, a daily chart, top pages, traffic sources and devices.
+- **PageSpeed Insights:** mobile and desktop scores, Core Web Vitals and what to fix. Works without connecting.
+
+To connect (once, about 10 minutes, with the steps shown in **Site Kit → Connect Google**):
+
+1. Create a Google Cloud project.
+2. Enable the Search Console API and the Analytics Data API.
+3. Create a service account and download a JSON key.
+4. Add the service account's email as a user in Search Console (Restricted) and in Analytics (Viewer).
+5. Paste the key and the property IDs, then click **Test connection**.
+
+The key is stored encrypted. Reports are cached for an hour (**Refresh data** fetches them again), and problems appear in Error logs.
 
 ## Security notes
 

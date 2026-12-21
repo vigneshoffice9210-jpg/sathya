@@ -28,6 +28,11 @@ export const ENTITY_LABELS = {
   user: "Team member",
   subscriber: "Subscriber",
   livechat: "Website chat",
+  tracking: "Tags & tracking",
+  google: "Google connection",
+  logs: "Error logs",
+  form: "Form",
+  submission: "Form submission",
 };
 
 /**

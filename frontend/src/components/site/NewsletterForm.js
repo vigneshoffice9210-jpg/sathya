@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import { subscribeNewsletter } from "@backend/actions/site-actions";
 import { EMAIL_RE } from "@backend/lib/validation";
 import { toast } from "./toast";
+import { track } from "./track";
 
 export default function NewsletterForm() {
   const [msg, setMsg] = useState({ text: "", ok: false });
@@ -20,7 +21,7 @@ export default function NewsletterForm() {
     startTransition(async () => {
       const res = await subscribeNewsletter(new FormData(form));
       setMsg({ text: res.message, ok: res.ok });
-      if (res.ok) { toast("Subscribed to the newsletter ✓"); form.reset(); }
+      if (res.ok) { toast("Subscribed to the newsletter ✓"); track("sign_up", { method: "newsletter" }); form.reset(); }
     });
   };
 

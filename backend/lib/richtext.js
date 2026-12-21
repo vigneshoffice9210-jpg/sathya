@@ -1,6 +1,6 @@
 // Tiny, safe formatter for blog posts (used on the website and in the admin preview).
 // Supported:  ## Heading   ### Sub-heading   - bullet   1. numbered   > quote   ![alt](image-url)
-//             **bold**   *italic*   `code`   [link text](https://… or /page)
+//             **bold**   *italic*   `code`   [link text](https://… or /page)   [[form:slug]] (a form from Admin → Forms)
 // It builds React elements – never raw HTML – so content can't inject scripts.
 
 import { Fragment } from "react";
@@ -58,6 +58,9 @@ export function parseBlocks(source) {
     if ((m = line.match(/^(#{2,3})\s+(.+)$/))) {
       flushPara(); flushList();
       blocks.push({ type: m[1].length === 2 ? "h2" : "h3", text: m[2] });
+    } else if ((m = line.match(/^\[\[form:([a-z0-9-]{1,80})\]\]$/))) {
+      flushPara(); flushList();
+      blocks.push({ type: "form", slug: m[1] });
     } else if ((m = line.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/))) {
       flushPara(); flushList();
       if (SAFE_URL.test(m[2])) blocks.push({ type: "img", alt: m[1], src: m[2] });
@@ -94,7 +97,8 @@ export function readingMinutes(source) {
   return Math.max(1, Math.round(words / 200));
 }
 
-export function RichText({ source, className = "prose" }) {
+/** renderForm(slug) returns the element for a [[form:slug]] line (the website passes the real form; the admin preview a placeholder). */
+export function RichText({ source, className = "prose", renderForm }) {
   return (
     <div className={className}>
       {parseBlocks(source).map((b, i) => {
@@ -105,6 +109,7 @@ export function RichText({ source, className = "prose" }) {
           case "ul": return <ul key={k}>{b.items.map((it, j) => <li key={j}>{inline(it, `${k}-${j}`)}</li>)}</ul>;
           case "ol": return <ol key={k}>{b.items.map((it, j) => <li key={j}>{inline(it, `${k}-${j}`)}</li>)}</ol>;
           case "quote": return <blockquote key={k}>{inline(b.text, k)}</blockquote>;
+          case "form": return renderForm ? <Fragment key={k}>{renderForm(b.slug)}</Fragment> : <p key={k} className="rt-form-placeholder">📝 Form: {b.slug}</p>;
           // eslint-disable-next-line @next/next/no-img-element
           case "img": return <figure key={k}><img src={b.src} alt={b.alt} loading="lazy" />{b.alt && <figcaption>{b.alt}</figcaption>}</figure>;
           default: return <p key={k}>{inline(b.text, k)}</p>;

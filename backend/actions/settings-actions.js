@@ -16,9 +16,10 @@ import { loadMailSettings, mailConfig, sendMail } from "../lib/mail";
 const TOGGLES = [
   "header_cta_show", "footer_show_services", "footer_show_newsletter", "chat_enabled",
   "mail_enabled", "chat_notify_new", "chat_notify_messages", "chat_email_replies", "chat_transcript",
+  "form_notify", "form_autoreply", "newsletter_notify", "newsletter_welcome",
 ];
 const SMTP_SECURITY = ["starttls", "ssl", "none"];
-const LONG = { footer_about: 600, address: 300, chat_welcome: 400, chat_offline: 400 };
+const LONG = { footer_about: 600, address: 300, chat_welcome: 400, chat_offline: 400, form_autoreply_message: 3000, form_autoreply_subject: 200 };
 const MENU_LABELS = { header_menu: "Main menu", footer_menu: "Footer links", footer_bottom_menu: "Bottom bar links" };
 
 function readMenu(fd, key, errors) {
@@ -44,7 +45,8 @@ function readMenu(fd, key, errors) {
 }
 
 async function loadSettings() {
-  const rows = await query("SELECT setting_key, setting_value FROM settings");
+  // Only this form's keys (Google / tracking settings are saved on their own page)
+  const rows = await query("SELECT setting_key, setting_value FROM settings WHERE setting_key IN (?)", [SETTING_KEYS]);
   return { ...DEFAULT_SETTINGS, ...Object.fromEntries(rows.map((r) => [r.setting_key, r.setting_value])) };
 }
 
@@ -98,6 +100,13 @@ export async function saveSettingsAction(_prev, fd) {
   const badEmails = values.notify_to.split(/[,;\s]+/).filter(Boolean).filter((e) => !EMAIL_RE.test(e));
   if (badEmails.length) errors.push(`Notification emails: “${badEmails[0]}” isn't a valid email address.`);
   values.notify_to = values.notify_to.split(/[,;\s]+/).filter(Boolean).slice(0, 5).join(", ");
+  const badForm = values.form_notify_to.split(/[,;\s]+/).filter(Boolean).filter((e) => !EMAIL_RE.test(e));
+  if (badForm.length) errors.push(`Enquiry emails: “${badForm[0]}” isn't a valid email address.`);
+  values.form_notify_to = values.form_notify_to.split(/[,;\s]+/).filter(Boolean).slice(0, 5).join(", ");
+  if (values.form_autoreply === "1") {
+    if (!values.form_autoreply_subject) values.form_autoreply_subject = DEFAULT_SETTINGS.form_autoreply_subject;
+    if (values.form_autoreply_message.length < 10) errors.push("Thank-you email: write the message customers receive, or switch it off.");
+  }
   if (values.mail_enabled === "1") {
     if (!/^(localhost|[a-z0-9-]+(\.[a-z0-9-]+)+)$/i.test(values.smtp_host)) errors.push("Email: enter the SMTP server, e.g. smtp.gmail.com.");
     const port = Number(values.smtp_port);
@@ -141,6 +150,7 @@ export async function sendTestEmailAction(to) {
   const cfg = mailConfig(s);
   if (!cfg) return { ok: false, message: "Email is switched off or not set up. Fill in the server details, tick “Send emails from the website” and save first." };
   const res = await sendMail(cfg, {
+    kind: "Test email",
     to: address,
     subject: `Test email from ${s.site_name || "your website"}`,
     text: [`Hi ${admin.name.split(" ")[0]},`, "", "This is a test email from your website's admin panel. Email is set up correctly: chat and enquiry notifications will be delivered.", "", `Server: ${cfg.host}:${cfg.port} (${cfg.secure})`, `From: ${cfg.from}`].join("\n"),

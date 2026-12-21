@@ -1,7 +1,9 @@
 "use server";
 
+import { after } from "next/server";
 import { query, queryOne } from "../lib/db";
-import { sendEnquiryEmail } from "../lib/mail";
+import { sendEnquiryAutoReply, sendEnquiryEmail, sendSubscriberEmails } from "../lib/mail";
+import { logEvent } from "../lib/logs";
 import { requestInfo } from "../lib/request";
 import { EMAIL_RE, validateEnquiry } from "../lib/validation";
 import { BUDGET_OPTIONS } from "../lib/defaults";
@@ -52,10 +54,16 @@ export async function submitEnquiry(formData) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [data.name, data.email, data.phone, data.service, data.budget || null, data.message, ip, userAgent]
     );
-    await sendEnquiryEmail({ id: result.insertId, ...data });
+    // Emails go out after the reply, so a slow mail server never keeps the visitor waiting
+    const enquiry = { id: result.insertId, ...data };
+    after(async () => {
+      await sendEnquiryEmail(enquiry);
+      await sendEnquiryAutoReply(enquiry);
+    });
     return { ok: true, message: "Thank you! Your message has been sent." };
   } catch (err) {
     console.error("[enquiry] save failed:", err.code || err.message);
+    logEvent("error", "form", `A contact form message from ${data.email} couldn't be saved`, { details: err, path: "/contact" });
     return { ok: false, message: "We couldn't send your message just now. Your details are saved – please try again in a moment, or call us." };
   }
 }
@@ -72,9 +80,11 @@ export async function subscribeNewsletter(formData) {
       "INSERT INTO subscribers (email, status) VALUES (?, 'subscribed') ON DUPLICATE KEY UPDATE status = 'subscribed'",
       [email]
     );
+    after(() => sendSubscriberEmails(email));
     return { ok: true, message: "Thanks for subscribing! Watch your inbox." };
   } catch (err) {
     console.error("[newsletter] save failed:", err.code || err.message);
+    logEvent("error", "form", `A newsletter sign-up (${email}) couldn't be saved`, { details: err });
     return { ok: false, message: "We couldn't subscribe you just now. Please try again shortly." };
   }
 }

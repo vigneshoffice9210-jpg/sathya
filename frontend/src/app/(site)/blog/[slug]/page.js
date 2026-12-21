@@ -8,6 +8,7 @@ import { CtaBanner, SectionHead } from "@/components/site/Sections";
 import { getCategories, getPost, getPublishedPosts, getSettings } from "@backend/lib/data";
 import { fmtDate } from "@backend/lib/format";
 import { RichText, readingMinutes, tableOfContents } from "@backend/lib/richtext";
+import EmbeddedForm from "@/components/site/EmbeddedForm";
 import { absoluteUrl } from "@backend/lib/site";
 import { slugify } from "@backend/lib/validation";
 
@@ -79,7 +80,7 @@ export default async function BlogPost({ params }) {
                 <img src={post.cover_image} alt={post.title} fetchPriority="high" />
               </figure>
             )}
-            <RichText source={post.content} className="prose" />
+            <RichText source={post.content} className="prose" renderForm={(slug) => <EmbeddedForm slug={slug} />} />
 
             {post.tagList.length > 0 && (
               <ul className="article__tags" aria-label="Tags">

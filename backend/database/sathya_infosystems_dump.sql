@@ -30,12 +30,12 @@ CREATE TABLE `activity_log` (
   KEY `idx_activity_created` (`created_at`),
   KEY `idx_activity_admin` (`admin_id`,`created_at`),
   KEY `idx_activity_entity` (`entity_type`,`entity_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=43 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=70 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `activity_log` WRITE;
 /*!40000 ALTER TABLE `activity_log` DISABLE KEYS */;
-INSERT INTO `activity_log` VALUES (20,2,'Admin','update','post','3','Edited post “Planning Your First Mobile App: A Step-by-Step Guide”','::1','2026-12-21 06:56:49'),(21,2,'Admin','restore','post','3','Restored the version from 21 Dec 2026, 12:26 pm','::1','2026-12-21 06:57:33'),(22,2,'Admin','update','post','3','Edited post “Planning Your First Mobile App: A Step-by-Step Guide”','::1','2026-12-21 06:57:36'),(23,2,'Admin','update','post','3','Edited post “Planning Your First Mobile App: A Step-by-Step Guide”','::1','2026-12-21 06:57:40'),(32,2,'Admin','login','account','2','Signed in','::1','2026-12-21 08:38:22'),(33,2,'Admin','reopen','livechat','2','Chat with vignesh G','::1','2026-12-21 09:40:08'),(34,2,'Admin','close','livechat','2','Chat with vignesh G','::1','2026-12-21 09:40:21');
+INSERT INTO `activity_log` VALUES (20,2,'Admin','update','post','3','Edited post “Planning Your First Mobile App: A Step-by-Step Guide”','::1','2026-12-21 06:56:49'),(21,2,'Admin','restore','post','3','Restored the version from 21 Dec 2026, 12:26 pm','::1','2026-12-21 06:57:33'),(22,2,'Admin','update','post','3','Edited post “Planning Your First Mobile App: A Step-by-Step Guide”','::1','2026-12-21 06:57:36'),(23,2,'Admin','update','post','3','Edited post “Planning Your First Mobile App: A Step-by-Step Guide”','::1','2026-12-21 06:57:40'),(32,2,'Admin','login','account','2','Signed in','::1','2026-12-21 08:38:22'),(33,2,'Admin','reopen','livechat','2','Chat with vignesh G','::1','2026-12-21 09:40:08'),(34,2,'Admin','close','livechat','2','Chat with vignesh G','::1','2026-12-21 09:40:21'),(67,2,'Admin','create','form','1','Created form “Contact us”','::1','2026-12-21 14:02:47'),(68,2,'Admin','create','form','2','Created form “Quote request”','::1','2026-12-21 14:03:01'),(69,2,'Admin','create','form','3','Created form “Request a callback”','::1','2026-12-21 14:03:10');
 /*!40000 ALTER TABLE `activity_log` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `admins`;
@@ -53,7 +53,7 @@ CREATE TABLE `admins` (
   `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_admins_email` (`email`)
-) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `admins` WRITE;
@@ -85,12 +85,12 @@ CREATE TABLE `blog_posts` (
   KEY `idx_posts_listing` (`status`,`published_at`),
   KEY `fk_posts_author` (`author_id`),
   CONSTRAINT `fk_posts_author` FOREIGN KEY (`author_id`) REFERENCES `admins` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=35 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `blog_posts` WRITE;
 /*!40000 ALTER TABLE `blog_posts` DISABLE KEYS */;
-INSERT INTO `blog_posts` VALUES (1,'static-vs-dynamic-website','Static vs Dynamic Website: Which One Does Your Business Need?','A plain-English comparison of static and dynamic websites – cost, speed, updates and security – so you can choose the right type for your business.','Choosing between a static and a dynamic website is one of the first decisions you make when planning a new site. Both can look equally professional – the difference is in how the pages are built and how easily you can change them.\n\n## What is a static website?\n\nA static website is a set of ready-made pages. Every visitor sees the same content until a developer edits the files and uploads them again.\n\n- **Fast:** pages are delivered instantly, with no database to query.\n- **Secure:** there is very little that can be attacked.\n- **Affordable:** quick to build and cheap to host.\n\nStatic sites are a great fit for a business that needs a professional online presence – a few pages about your company, your services and how to contact you – and doesn\'t change its content often.\n\n## What is a dynamic website?\n\nA dynamic website builds its pages from a database each time someone visits. That makes it possible to update content from an **admin panel** without touching any code, and to add features such as blogs, product catalogues, customer logins and booking forms.\n\n- **Easy updates:** edit text, images and products yourself.\n- **Room to grow:** add new sections and features over time.\n- **Personalised:** show different content to different visitors.\n\n## How to decide\n\nAsk yourself three questions:\n\n1. How often will the content change? Weekly or more often points to a dynamic site.\n2. Who will make the changes? If it\'s your own team, you\'ll want an admin panel.\n3. Do you need features like online payments, logins or a blog? Those need a dynamic site.\n\n> If you\'re unsure, start with what you need today and choose a platform that can grow with you.\n\n## Our recommendation\n\nFor a new business with a small budget, a well-designed static site is often the smartest start. If you plan to publish regularly, sell online or manage enquiries, a dynamic or [CMS website](/services/web-development/cms-website-package) will save you time and money in the long run.\n\nNot sure which is right for you? [Get a free consultation](/contact) and we\'ll recommend the best option for your goals and budget.','https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=1200&q=80','Web Development','websites, planning, cms',NULL,'published','2026-11-10 05:30:00','Static vs Dynamic Website – Which Is Right for Your Business?','Compare static and dynamic websites on cost, speed, ease of updates and security, and find out which type suits your business best.','2026-12-21 11:48:29','2026-12-21 11:48:29'),(2,'seo-basics-for-small-businesses','SEO Basics for Small Businesses: 7 Steps to Get Found on Google','You don\'t need a big budget to rank on Google. These seven practical SEO steps help small businesses attract more local customers.','Search engine optimisation (SEO) is how you help Google understand your website and show it to people searching for what you offer. The good news: the basics are simple, and they work for businesses of every size.\n\n## 1. Know what your customers search for\n\nWrite down the words a customer would type to find you – for example \"web design company in Chennai\" or \"android app developer\". These are your **keywords**. Use them naturally in your page headings and text.\n\n## 2. Write a clear title and description for every page\n\nEach page needs a unique **meta title** (about 50–60 characters) and **meta description** (about 140–160 characters). They are what people see in Google\'s results, so make them specific and inviting.\n\n## 3. Set up your Google Business Profile\n\nFor local customers, a complete Google Business Profile is one of the most effective free tools available. Add your address, phone number, opening hours, photos and services, and ask happy customers for reviews.\n\n## 4. Make your website fast and mobile-friendly\n\nMost searches now happen on phones. Compress images, avoid heavy plugins and make sure every page is easy to read and use on a small screen.\n\n## 5. Publish genuinely helpful content\n\nAnswer the questions your customers ask you every day. A regular blog with practical guides builds trust and gives Google more reasons to show your site.\n\n## 6. Earn links from other websites\n\nLinks from reputable local directories, industry associations, partners and news sites tell Google your business is trustworthy.\n\n## 7. Measure and improve\n\nConnect Google Search Console and Google Analytics to see which searches bring visitors and which pages turn them into enquiries. Improve what works and fix what doesn\'t.\n\n## Need a hand?\n\nSEO is a long-term investment, and results build steadily over months. Our [SEO services](/services/internet-marketing/seo-services) cover everything above – from keyword research to monthly reporting. [Talk to us](/contact) about a free SEO review of your website.','https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80','Internet Marketing','seo, google, marketing',NULL,'published','2026-11-24 05:30:00','SEO for Small Businesses – 7 Practical Steps to Rank on Google','Seven practical SEO steps for small businesses: keywords, page titles, Google Business Profile, speed, content, links and tracking results.','2026-12-21 11:48:29','2026-12-21 11:48:29'),(3,'planning-your-first-mobile-app','Planning Your First Mobile App: A Step-by-Step Guide','From the first idea to the App Store: how to plan features, choose between iOS, Android or both, and set a realistic budget for your first app.','A successful app starts long before the first line of code. Good planning keeps costs under control and makes sure you build something people actually want to use.\r\n\r\n## Start with the problem, not the features\r\n\r\nDescribe in one sentence the problem your app solves and who it solves it for. Every feature you add later should support that sentence.\r\n\r\n## Choose your platforms\r\n\r\n- **Android** reaches the largest number of phone users in India.\r\n- **iOS** users are often more willing to pay for apps and in-app purchases.\r\n- **Both at once** is possible with cross-platform development, which shares most of the code between the two apps.\r\n\r\n## Prioritise a first version (MVP)\r\n\r\nList every feature you can think of, then split the list in two: what users *must* have on day one, and what can wait. Launching a focused first version sooner lets you learn from real users before investing more.\r\n\r\n## Plan the screens\r\n\r\nSketch the main screens on paper – sign-up, home, the core action and settings. Walking through the screens in order quickly reveals missing steps and unnecessary ones.\r\n\r\n## Budget for more than the build\r\n\r\nRemember to include:\r\n\r\n1. Design and development\r\n2. Testing on real devices\r\n3. App Store and Play Store accounts\r\n4. Hosting for any server or database the app uses\r\n5. Updates and support after launch\r\n\r\n## Launch and keep improving\r\n\r\nAfter release, watch reviews and usage data closely. The most successful apps ship small improvements regularly.\r\n\r\nReady to turn your idea into an app? Explore our [mobile app development services](/services/mobile-apps-development) or [request a free quote](/contact).','https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?auto=format&fit=crop&w=1200&q=80','Mobile Apps','mobile apps, android, ios, planning',NULL,'published','2026-12-08 05:30:00','How to Plan Your First Mobile App – Step-by-Step Guide','Plan your first mobile app with confidence: define the problem, choose iOS, Android or both, prioritise features, budget and launch.','2026-12-21 11:48:29','2026-12-21 06:57:36');
+INSERT INTO `blog_posts` VALUES (1,'static-vs-dynamic-website','Static vs Dynamic Website: Which One Does Your Business Need?','A plain-English comparison of static and dynamic websites – cost, speed, updates and security – so you can choose the right type for your business.','Choosing between a static and a dynamic website is one of the first decisions you make when planning a new site. Both can look equally professional – the difference is in how the pages are built and how easily you can change them.\n\n## What is a static website?\n\nA static website is a set of ready-made pages. Every visitor sees the same content until a developer edits the files and uploads them again.\n\n- **Fast:** pages are delivered instantly, with no database to query.\n- **Secure:** there is very little that can be attacked.\n- **Affordable:** quick to build and cheap to host.\n\nStatic sites are a great fit for a business that needs a professional online presence – a few pages about your company, your services and how to contact you – and doesn\'t change its content often.\n\n## What is a dynamic website?\n\nA dynamic website builds its pages from a database each time someone visits. That makes it possible to update content from an **admin panel** without touching any code, and to add features such as blogs, product catalogues, customer logins and booking forms.\n\n- **Easy updates:** edit text, images and products yourself.\n- **Room to grow:** add new sections and features over time.\n- **Personalised:** show different content to different visitors.\n\n## How to decide\n\nAsk yourself three questions:\n\n1. How often will the content change? Weekly or more often points to a dynamic site.\n2. Who will make the changes? If it\'s your own team, you\'ll want an admin panel.\n3. Do you need features like online payments, logins or a blog? Those need a dynamic site.\n\n> If you\'re unsure, start with what you need today and choose a platform that can grow with you.\n\n## Our recommendation\n\nFor a new business with a small budget, a well-designed static site is often the smartest start. If you plan to publish regularly, sell online or manage enquiries, a dynamic or [CMS website](/services/web-development/cms-website-package) will save you time and money in the long run.\n\nNot sure which is right for you? [Get a free consultation](/contact) and we\'ll recommend the best option for your goals and budget.','https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=1200&q=80','Web Development','websites, planning, cms',NULL,'published','2026-11-10 05:30:00','Static vs Dynamic Website – Which Is Right for Your Business?','Compare static and dynamic websites on cost, speed, ease of updates and security, and find out which type suits your business best.','2026-12-21 11:48:29','2026-12-21 13:57:41'),(2,'seo-basics-for-small-businesses','SEO Basics for Small Businesses: 7 Steps to Get Found on Google','You don\'t need a big budget to rank on Google. These seven practical SEO steps help small businesses attract more local customers.','Search engine optimisation (SEO) is how you help Google understand your website and show it to people searching for what you offer. The good news: the basics are simple, and they work for businesses of every size.\n\n## 1. Know what your customers search for\n\nWrite down the words a customer would type to find you – for example \"web design company in Chennai\" or \"android app developer\". These are your **keywords**. Use them naturally in your page headings and text.\n\n## 2. Write a clear title and description for every page\n\nEach page needs a unique **meta title** (about 50–60 characters) and **meta description** (about 140–160 characters). They are what people see in Google\'s results, so make them specific and inviting.\n\n## 3. Set up your Google Business Profile\n\nFor local customers, a complete Google Business Profile is one of the most effective free tools available. Add your address, phone number, opening hours, photos and services, and ask happy customers for reviews.\n\n## 4. Make your website fast and mobile-friendly\n\nMost searches now happen on phones. Compress images, avoid heavy plugins and make sure every page is easy to read and use on a small screen.\n\n## 5. Publish genuinely helpful content\n\nAnswer the questions your customers ask you every day. A regular blog with practical guides builds trust and gives Google more reasons to show your site.\n\n## 6. Earn links from other websites\n\nLinks from reputable local directories, industry associations, partners and news sites tell Google your business is trustworthy.\n\n## 7. Measure and improve\n\nConnect Google Search Console and Google Analytics to see which searches bring visitors and which pages turn them into enquiries. Improve what works and fix what doesn\'t.\n\n## Need a hand?\n\nSEO is a long-term investment, and results build steadily over months. Our [SEO services](/services/internet-marketing/seo-services) cover everything above – from keyword research to monthly reporting. [Talk to us](/contact) about a free SEO review of your website.','https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80','Internet Marketing','seo, google, marketing',NULL,'published','2026-11-24 05:30:00','SEO for Small Businesses – 7 Practical Steps to Rank on Google','Seven practical SEO steps for small businesses: keywords, page titles, Google Business Profile, speed, content, links and tracking results.','2026-12-21 11:48:29','2026-12-21 11:48:29'),(3,'planning-your-first-mobile-app','Planning Your First Mobile App: A Step-by-Step Guide','From the first idea to the App Store: how to plan features, choose between iOS, Android or both, and set a realistic budget for your first app.','A successful app starts long before the first line of code. Good planning keeps costs under control and makes sure you build something people actually want to use.\r\n\r\n## Start with the problem, not the features\r\n\r\nDescribe in one sentence the problem your app solves and who it solves it for. Every feature you add later should support that sentence.\r\n\r\n## Choose your platforms\r\n\r\n- **Android** reaches the largest number of phone users in India.\r\n- **iOS** users are often more willing to pay for apps and in-app purchases.\r\n- **Both at once** is possible with cross-platform development, which shares most of the code between the two apps.\r\n\r\n## Prioritise a first version (MVP)\r\n\r\nList every feature you can think of, then split the list in two: what users *must* have on day one, and what can wait. Launching a focused first version sooner lets you learn from real users before investing more.\r\n\r\n## Plan the screens\r\n\r\nSketch the main screens on paper – sign-up, home, the core action and settings. Walking through the screens in order quickly reveals missing steps and unnecessary ones.\r\n\r\n## Budget for more than the build\r\n\r\nRemember to include:\r\n\r\n1. Design and development\r\n2. Testing on real devices\r\n3. App Store and Play Store accounts\r\n4. Hosting for any server or database the app uses\r\n5. Updates and support after launch\r\n\r\n## Launch and keep improving\r\n\r\nAfter release, watch reviews and usage data closely. The most successful apps ship small improvements regularly.\r\n\r\nReady to turn your idea into an app? Explore our [mobile app development services](/services/mobile-apps-development) or [request a free quote](/contact).','https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?auto=format&fit=crop&w=1200&q=80','Mobile Apps','mobile apps, android, ios, planning',NULL,'published','2026-12-08 05:30:00','How to Plan Your First Mobile App – Step-by-Step Guide','Plan your first mobile app with confidence: define the problem, choose iOS, Android or both, prioritise features, budget and launch.','2026-12-21 11:48:29','2026-12-21 06:57:36');
 /*!40000 ALTER TABLE `blog_posts` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `chat_messages`;
@@ -146,7 +146,7 @@ CREATE TABLE `content_revisions` (
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   KEY `idx_revisions_entity` (`entity_type`,`entity_id`,`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=27 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `content_revisions` WRITE;
@@ -175,12 +175,76 @@ CREATE TABLE `enquiries` (
   KEY `idx_enquiries_status` (`status`,`created_at`),
   KEY `idx_enquiries_created` (`created_at`),
   KEY `idx_enquiries_ip` (`ip`,`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `enquiries` WRITE;
 /*!40000 ALTER TABLE `enquiries` DISABLE KEYS */;
 /*!40000 ALTER TABLE `enquiries` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `form_submissions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `form_submissions` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `form_id` int(10) unsigned NOT NULL,
+  `data` mediumtext NOT NULL,
+  `email` varchar(190) DEFAULT NULL,
+  `status` enum('new','read','archived') NOT NULL DEFAULT 'new',
+  `page_url` varchar(300) DEFAULT NULL,
+  `ip` varchar(45) DEFAULT NULL,
+  `user_agent` varchar(300) DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_fsub_form` (`form_id`,`created_at`),
+  KEY `idx_fsub_status` (`status`,`form_id`),
+  KEY `idx_fsub_ip` (`ip`,`created_at`),
+  CONSTRAINT `fk_fsub_form` FOREIGN KEY (`form_id`) REFERENCES `forms` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `form_submissions` WRITE;
+/*!40000 ALTER TABLE `form_submissions` DISABLE KEYS */;
+/*!40000 ALTER TABLE `form_submissions` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `forms`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `forms` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(120) NOT NULL,
+  `slug` varchar(80) NOT NULL,
+  `title` varchar(160) NOT NULL DEFAULT '',
+  `description` varchar(600) NOT NULL DEFAULT '',
+  `fields` mediumtext NOT NULL,
+  `settings` text NOT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_forms_slug` (`slug`)
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `forms` WRITE;
+/*!40000 ALTER TABLE `forms` DISABLE KEYS */;
+INSERT INTO `forms` VALUES (1,'Contact us','contact-us','Contact us','','[{\"key\":\"full_name\",\"type\":\"text\",\"label\":\"Full name\",\"required\":true,\"help\":\"\",\"width\":\"half\",\"placeholder\":\"\",\"minLength\":\"2\",\"maxLength\":\"100\",\"pattern\":\"letters\"},{\"key\":\"email_address\",\"type\":\"email\",\"label\":\"Email address\",\"required\":true,\"help\":\"\",\"width\":\"half\",\"placeholder\":\"\"},{\"key\":\"phone_number\",\"type\":\"tel\",\"label\":\"Phone number\",\"required\":false,\"help\":\"\",\"width\":\"half\",\"placeholder\":\"\",\"phone\":\"any\"},{\"key\":\"subject\",\"type\":\"text\",\"label\":\"Subject\",\"required\":false,\"help\":\"\",\"width\":\"half\",\"placeholder\":\"\",\"minLength\":\"2\",\"maxLength\":\"100\",\"pattern\":\"\"},{\"key\":\"message\",\"type\":\"textarea\",\"label\":\"Message\",\"required\":true,\"help\":\"\",\"width\":\"full\",\"placeholder\":\"\",\"minLength\":\"10\",\"maxLength\":\"2000\",\"rows\":\"5\"},{\"key\":\"consent\",\"type\":\"checkbox\",\"label\":\"I agree to be contacted about my request.\",\"required\":true,\"help\":\"\",\"width\":\"full\"}]','{\"submit_label\":\"Submit\",\"success_message\":\"Thank you! We\'ve received your details and will get back to you soon.\",\"redirect_url\":\"\",\"notify\":\"1\",\"notify_to\":\"\",\"notify_subject\":\"New {form} submission\",\"autoreply\":\"0\",\"autoreply_subject\":\"Thanks for contacting {site}\",\"autoreply_message\":\"Hi {first_name},\\n\\nThank you for filling in our {form} form. We\'ve received your details and will reply within one business day.\\n\\nBest regards,\\n{site}\",\"max_per_hour\":\"5\"}',0,'2026-12-21 14:02:47','2026-12-21 14:02:47'),(2,'Quote request','quote-request','Quote request','','[{\"key\":\"full_name\",\"type\":\"text\",\"label\":\"Full name\",\"required\":true,\"help\":\"\",\"width\":\"half\",\"placeholder\":\"\",\"minLength\":\"2\",\"maxLength\":\"100\",\"pattern\":\"letters\"},{\"key\":\"work_email\",\"type\":\"email\",\"label\":\"Work email\",\"required\":true,\"help\":\"\",\"width\":\"half\",\"placeholder\":\"\"},{\"key\":\"phone\",\"type\":\"tel\",\"label\":\"Phone\",\"required\":true,\"help\":\"\",\"width\":\"half\",\"placeholder\":\"\",\"phone\":\"in\"},{\"key\":\"company\",\"type\":\"text\",\"label\":\"Company\",\"required\":false,\"help\":\"\",\"width\":\"half\",\"placeholder\":\"\",\"minLength\":\"2\",\"maxLength\":\"100\",\"pattern\":\"\"},{\"key\":\"service_needed\",\"type\":\"select\",\"label\":\"Service needed\",\"required\":true,\"help\":\"\",\"width\":\"full\",\"options\":[\"Website\",\"E-commerce store\",\"Mobile app\",\"SEO & marketing\",\"Other\"]},{\"key\":\"budget\",\"type\":\"radio\",\"label\":\"Budget\",\"required\":true,\"help\":\"\",\"width\":\"full\",\"options\":[\"Under ₹50,000\",\"₹50,000 – ₹2,00,000\",\"Above ₹2,00,000\",\"Not sure yet\"]},{\"key\":\"ideal_start_date\",\"type\":\"date\",\"label\":\"Ideal start date\",\"required\":false,\"help\":\"\",\"width\":\"full\",\"dateRule\":\"future\"},{\"key\":\"tell_us_about_your_project\",\"type\":\"textarea\",\"label\":\"Tell us about your project\",\"required\":true,\"help\":\"\",\"width\":\"full\",\"placeholder\":\"\",\"minLength\":\"20\",\"maxLength\":\"2000\",\"rows\":\"5\"},{\"key\":\"consent\",\"type\":\"checkbox\",\"label\":\"I agree to be contacted about my request.\",\"required\":true,\"help\":\"\",\"width\":\"full\"}]','{\"submit_label\":\"Submit\",\"success_message\":\"Thank you! We\'ve received your details and will get back to you soon.\",\"redirect_url\":\"\",\"notify\":\"1\",\"notify_to\":\"\",\"notify_subject\":\"New {form} submission\",\"autoreply\":\"0\",\"autoreply_subject\":\"Thanks for contacting {site}\",\"autoreply_message\":\"Hi {first_name},\\n\\nThank you for filling in our {form} form. We\'ve received your details and will reply within one business day.\\n\\nBest regards,\\n{site}\",\"max_per_hour\":\"5\"}',0,'2026-12-21 14:03:01','2026-12-21 14:03:01'),(3,'Request a callback','request-a-callback','Request a callback','','[{\"key\":\"your_name\",\"type\":\"text\",\"label\":\"Your name\",\"required\":true,\"help\":\"\",\"width\":\"full\",\"placeholder\":\"\",\"minLength\":\"2\",\"maxLength\":\"100\",\"pattern\":\"letters\"},{\"key\":\"mobile_number\",\"type\":\"tel\",\"label\":\"Mobile number\",\"required\":true,\"help\":\"\",\"width\":\"full\",\"placeholder\":\"\",\"phone\":\"in\"},{\"key\":\"best_time_to_call\",\"type\":\"select\",\"label\":\"Best time to call\",\"required\":true,\"help\":\"\",\"width\":\"full\",\"options\":[\"Morning (9–12)\",\"Afternoon (12–4)\",\"Evening (4–7)\"]}]','{\"submit_label\":\"Submit\",\"success_message\":\"Thank you! We\'ve received your details and will get back to you soon.\",\"redirect_url\":\"\",\"notify\":\"1\",\"notify_to\":\"\",\"notify_subject\":\"New {form} submission\",\"autoreply\":\"0\",\"autoreply_subject\":\"Thanks for contacting {site}\",\"autoreply_message\":\"Hi {first_name},\\n\\nThank you for filling in our {form} form. We\'ve received your details and will reply within one business day.\\n\\nBest regards,\\n{site}\",\"max_per_hour\":\"5\"}',0,'2026-12-21 14:03:10','2026-12-21 14:03:10');
+/*!40000 ALTER TABLE `forms` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `integration_cache`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `integration_cache` (
+  `cache_key` varchar(120) NOT NULL,
+  `data` mediumtext NOT NULL,
+  `fetched_at` datetime NOT NULL,
+  PRIMARY KEY (`cache_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `integration_cache` WRITE;
+/*!40000 ALTER TABLE `integration_cache` DISABLE KEYS */;
+/*!40000 ALTER TABLE `integration_cache` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `live_chat_messages`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -236,7 +300,7 @@ CREATE TABLE `live_chats` (
 
 LOCK TABLES `live_chats` WRITE;
 /*!40000 ALTER TABLE `live_chats` DISABLE KEYS */;
-INSERT INTO `live_chats` VALUES (2,'b72521349bbef5030a0f25636d2eb875766f7ea21e0ebe24ae73c3728d45173c','vignesh G','vigneshoffice9210@gmail.com','8667294992','closed','/about','::1','Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36',13,11,NULL,'2026-12-21 07:33:02','2026-12-21 09:40:21','2026-12-21 09:40:21','2026-12-21 09:47:24',NULL,NULL);
+INSERT INTO `live_chats` VALUES (2,'b72521349bbef5030a0f25636d2eb875766f7ea21e0ebe24ae73c3728d45173c','vignesh G','vigneshoffice9210@gmail.com','8667294992','closed','/about','::1','Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36',13,11,NULL,'2026-12-21 07:33:02','2026-12-21 09:40:21','2026-12-21 09:40:21','2026-12-21 13:44:12',NULL,NULL);
 /*!40000 ALTER TABLE `live_chats` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `pages`;
@@ -271,7 +335,7 @@ CREATE TABLE `schema_migrations` (
 
 LOCK TABLES `schema_migrations` WRITE;
 /*!40000 ALTER TABLE `schema_migrations` DISABLE KEYS */;
-INSERT INTO `schema_migrations` VALUES ('001_roles.sql','2026-12-21 11:48:29'),('002_live_chat.sql','2026-12-21 12:43:26'),('003_session_activity.sql','2026-12-21 13:33:21'),('004_chat_email.sql','2026-12-21 15:13:35');
+INSERT INTO `schema_migrations` VALUES ('001_roles.sql','2026-12-21 11:48:29'),('002_live_chat.sql','2026-12-21 12:43:26'),('003_session_activity.sql','2026-12-21 13:33:21'),('004_chat_email.sql','2026-12-21 15:13:35'),('005_logs_google.sql','2026-12-21 18:57:03'),('006_forms.sql','2026-12-21 19:18:18');
 /*!40000 ALTER TABLE `schema_migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `service_categories`;
@@ -292,7 +356,7 @@ CREATE TABLE `service_categories` (
   `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_categories_slug` (`slug`)
-) ENGINE=InnoDB AUTO_INCREMENT=28 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=43 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `service_categories` WRITE;
@@ -322,7 +386,7 @@ CREATE TABLE `services` (
   UNIQUE KEY `uq_services_category_slug` (`category_id`,`slug`),
   KEY `idx_services_listing` (`category_id`,`is_published`,`sort_order`),
   CONSTRAINT `fk_services_category` FOREIGN KEY (`category_id`) REFERENCES `service_categories` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=164 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=254 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `services` WRITE;
@@ -343,7 +407,7 @@ CREATE TABLE `settings` (
 
 LOCK TABLES `settings` WRITE;
 /*!40000 ALTER TABLE `settings` DISABLE KEYS */;
-INSERT INTO `settings` VALUES ('address','Your office address, City, State – PIN','2026-12-17 12:19:46'),('business_hours','Mon – Sat, 9:30 AM – 6:30 PM','2026-12-17 12:19:46'),('chat_email_replies','1','2026-12-21 13:13:33'),('chat_enabled','1','2026-12-21 12:52:39'),('chat_notify_messages','1','2026-12-21 13:13:33'),('chat_notify_new','1','2026-12-21 13:13:33'),('chat_offline','Our team is away right now, but your message is saved and we\'ll get back to you within one business day.','2026-12-21 12:52:39'),('chat_title','Chat with us','2026-12-21 12:52:39'),('chat_transcript','0','2026-12-21 13:13:33'),('chat_welcome','Hi there 👋 Welcome to Sathya Infosystems. How can we help you today? Pick a topic below or type your question.','2026-12-21 12:52:39'),('email','info@example.com','2026-12-17 12:19:46'),('facebook','','2026-12-17 12:19:46'),('footer_about','Web development, mobile apps and internet marketing that help businesses grow online.','2026-12-21 11:48:29'),('footer_bottom_menu','[{\"label\":\"About\",\"href\":\"/about\"},{\"label\":\"Services\",\"href\":\"/services\"},{\"label\":\"Blog\",\"href\":\"/blog\"},{\"label\":\"Contact\",\"href\":\"/contact\"},{\"label\":\"Sitemap\",\"href\":\"/sitemap.xml\"}]','2026-12-21 09:47:28'),('footer_copyright','© {year} Sathya Infosystems. All rights reserved.','2026-12-21 11:48:29'),('footer_menu','[{\"label\":\"About\",\"href\":\"/about\"},{\"label\":\"Services\",\"href\":\"/services\"},{\"label\":\"Process\",\"href\":\"/process\"},{\"label\":\"Why Us\",\"href\":\"/why-us\"},{\"label\":\"Blog\",\"href\":\"/blog\"},{\"label\":\"Contact\",\"href\":\"/contact\"}]','2026-12-21 09:47:28'),('footer_show_newsletter','1','2026-12-21 11:48:29'),('footer_show_services','1','2026-12-21 11:48:29'),('header_cta_href','/contact','2026-12-21 11:48:29'),('header_cta_label','Get a Free Quote','2026-12-21 06:39:52'),('header_cta_show','1','2026-12-21 11:48:29'),('header_menu','[{\"label\":\"Home\",\"href\":\"/\"},{\"label\":\"About\",\"href\":\"/about\"},{\"label\":\"Services\",\"href\":\"/services\"},{\"label\":\"Process\",\"href\":\"/process\"},{\"label\":\"Why Us\",\"href\":\"/why-us\"},{\"label\":\"Blog\",\"href\":\"/blog\"},{\"label\":\"Contact\",\"href\":\"/contact\"}]','2026-12-21 09:47:28'),('instagram','','2026-12-17 12:19:46'),('linkedin','','2026-12-17 12:19:46'),('logo_alt','Sathya Infosystems','2026-12-21 11:48:29'),('logo_url','/logo.png','2026-12-21 13:14:07'),('mail_enabled','0','2026-12-21 13:13:33'),('mail_from','','2026-12-21 13:13:33'),('mail_from_name','Sathya Infosystems','2026-12-21 13:13:33'),('notify_to','','2026-12-21 13:13:33'),('phone','+91 00000 00000','2026-12-17 12:26:55'),('site_name','Sathya Infosystems','2026-12-21 11:48:29'),('smtp_host','','2026-12-21 13:13:33'),('smtp_port','587','2026-12-21 13:13:33'),('smtp_secure','starttls','2026-12-21 13:13:33'),('smtp_user','','2026-12-21 13:13:33'),('stat_clients','350','2026-12-17 12:19:46'),('stat_projects','500','2026-12-17 12:19:46'),('stat_retention','98','2026-12-17 12:19:46'),('stat_team','25','2026-12-17 12:19:46'),('stat_years','10','2026-12-17 12:19:46'),('tagline','Web Development, Mobile Apps & Digital Marketing','2026-12-21 11:48:29'),('twitter','','2026-12-17 12:19:46');
+INSERT INTO `settings` VALUES ('address','Your office address, City, State – PIN','2026-12-17 12:19:46'),('business_hours','Mon – Sat, 9:30 AM – 6:30 PM','2026-12-17 12:19:46'),('chat_email_replies','1','2026-12-21 19:12:14'),('chat_enabled','1','2026-12-21 12:52:39'),('chat_notify_messages','1','2026-12-21 19:12:14'),('chat_notify_new','1','2026-12-21 19:12:14'),('chat_offline','Our team is away right now, but your message is saved and we\'ll get back to you within one business day.','2026-12-21 12:52:39'),('chat_title','Chat with us','2026-12-21 12:52:39'),('chat_transcript','0','2026-12-21 19:12:14'),('chat_welcome','Hi there 👋 Welcome to Sathya Infosystems. How can we help you today? Pick a topic below or type your question.','2026-12-21 12:52:39'),('email','info@example.com','2026-12-17 12:19:46'),('facebook','','2026-12-17 12:19:46'),('footer_about','Web development, mobile apps and internet marketing that help businesses grow online.','2026-12-21 11:48:29'),('footer_bottom_menu','[{\"label\":\"About\",\"href\":\"/about\"},{\"label\":\"Services\",\"href\":\"/services\"},{\"label\":\"Blog\",\"href\":\"/blog\"},{\"label\":\"Contact\",\"href\":\"/contact\"},{\"label\":\"Sitemap\",\"href\":\"/sitemap.xml\"}]','2026-12-21 09:47:28'),('footer_copyright','© {year} Sathya Infosystems. All rights reserved.','2026-12-21 11:48:29'),('footer_menu','[{\"label\":\"About\",\"href\":\"/about\"},{\"label\":\"Services\",\"href\":\"/services\"},{\"label\":\"Process\",\"href\":\"/process\"},{\"label\":\"Why Us\",\"href\":\"/why-us\"},{\"label\":\"Blog\",\"href\":\"/blog\"},{\"label\":\"Contact\",\"href\":\"/contact\"}]','2026-12-21 09:47:28'),('footer_show_newsletter','1','2026-12-21 11:48:29'),('footer_show_services','1','2026-12-21 11:48:29'),('form_autoreply','0','2026-12-21 19:12:14'),('form_autoreply_message','Hi {first_name},\n\nThank you for getting in touch about {service}. We\'ve received your message and one of our team will reply within one business day.\n\nIf it\'s urgent, call us on {phone}.\n\nBest regards,\n{site}','2026-12-21 19:12:14'),('form_autoreply_subject','Thanks for contacting {site}','2026-12-21 19:12:14'),('form_notify','1','2026-12-21 19:12:14'),('form_notify_to','','2026-12-21 19:12:14'),('header_cta_href','/contact','2026-12-21 11:48:29'),('header_cta_label','Get a Free Quote','2026-12-21 06:39:52'),('header_cta_show','1','2026-12-21 11:48:29'),('header_menu','[{\"label\":\"Home\",\"href\":\"/\"},{\"label\":\"About\",\"href\":\"/about\"},{\"label\":\"Services\",\"href\":\"/services\"},{\"label\":\"Process\",\"href\":\"/process\"},{\"label\":\"Why Us\",\"href\":\"/why-us\"},{\"label\":\"Blog\",\"href\":\"/blog\"},{\"label\":\"Contact\",\"href\":\"/contact\"}]','2026-12-21 09:47:28'),('instagram','','2026-12-17 12:19:46'),('linkedin','','2026-12-17 12:19:46'),('logo_alt','Sathya Infosystems','2026-12-21 11:48:29'),('logo_url','/logo.png','2026-12-21 13:14:07'),('mail_enabled','0','2026-12-21 19:32:18'),('mail_from','','2026-12-21 19:32:18'),('mail_from_name','Sathya Infosystems','2026-12-21 19:12:14'),('newsletter_notify','0','2026-12-21 19:12:14'),('newsletter_welcome','0','2026-12-21 19:12:14'),('notify_to','','2026-12-21 19:32:18'),('phone','+91 00000 00000','2026-12-17 12:26:55'),('site_name','Sathya Infosystems','2026-12-21 11:48:29'),('smtp_host','','2026-12-21 19:32:18'),('smtp_pass','','2026-12-21 19:12:14'),('smtp_port','587','2026-12-21 19:32:18'),('smtp_secure','starttls','2026-12-21 19:32:18'),('smtp_user','','2026-12-21 19:12:14'),('stat_clients','350','2026-12-17 12:19:46'),('stat_projects','500','2026-12-17 12:19:46'),('stat_retention','98','2026-12-17 12:19:46'),('stat_team','25','2026-12-17 12:19:46'),('stat_years','10','2026-12-17 12:19:46'),('tagline','Web Development, Mobile Apps & Digital Marketing','2026-12-21 11:48:29'),('twitter','','2026-12-17 12:19:46');
 /*!40000 ALTER TABLE `settings` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `subscribers`;
@@ -358,12 +422,34 @@ CREATE TABLE `subscribers` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_subscribers_email` (`email`),
   KEY `idx_subscribers_created` (`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `subscribers` WRITE;
 /*!40000 ALTER TABLE `subscribers` DISABLE KEYS */;
 /*!40000 ALTER TABLE `subscribers` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `system_logs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `system_logs` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `level` enum('error','warning','info') NOT NULL DEFAULT 'error',
+  `source` varchar(20) NOT NULL,
+  `message` varchar(500) NOT NULL,
+  `details` text DEFAULT NULL,
+  `path` varchar(300) DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_logs_created` (`created_at`),
+  KEY `idx_logs_level` (`level`,`created_at`),
+  KEY `idx_logs_source` (`source`,`created_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `system_logs` WRITE;
+/*!40000 ALTER TABLE `system_logs` DISABLE KEYS */;
+/*!40000 ALTER TABLE `system_logs` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
@@ -403,7 +489,7 @@ CREATE TABLE `admin_sessions` (
   KEY `idx_sessions_admin` (`admin_id`),
   KEY `idx_sessions_expires` (`expires_at`),
   CONSTRAINT `fk_sessions_admin` FOREIGN KEY (`admin_id`) REFERENCES `admins` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=30 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `login_attempts`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -417,7 +503,7 @@ CREATE TABLE `login_attempts` (
   PRIMARY KEY (`id`),
   KEY `idx_attempts_ip` (`ip`,`created_at`),
   KEY `idx_attempts_email` (`email`,`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=22 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=31 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `admin_presence`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

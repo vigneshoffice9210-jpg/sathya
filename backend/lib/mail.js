@@ -1,4 +1,4 @@
-// Outgoing email: enquiry and website-chat notifications.
+// Outgoing email: contact form, newsletter and website-chat notifications. Every send is written to Admin → Error logs.
 // Server details come from Admin → Site settings → Email (password stored encrypted), falling back to the
 // SMTP_* / MAIL_* values in backend/.env. Nothing here throws: a failed email never breaks the action that sent it.
 import nodemailer from "nodemailer";
@@ -6,6 +6,8 @@ import { query } from "./db";
 import { decryptSecret } from "./secret";
 import { DEFAULT_SETTINGS } from "./defaults";
 import { EMAIL_RE } from "./validation";
+import { logEvent } from "./logs";
+import { fillTemplate as fillFormTemplate } from "./form-builder";
 
 const SITE_URL = (process.env.SITE_URL || "http://localhost:3000").replace(/\/$/, "");
 const TEAM_EMAIL_EVERY_MINUTES = 10; //    at most one "visitor wrote again" email per chat in this time
@@ -17,7 +19,7 @@ const splitEmails = (v) => String(v || "").split(/[,;\s]+/).map((e) => e.trim())
 /** All email-related settings (raw, from the database). */
 export async function loadMailSettings() {
   try {
-    const rows = await query("SELECT setting_key, setting_value FROM settings WHERE setting_key LIKE 'smtp\\_%' OR setting_key LIKE 'mail\\_%' OR setting_key LIKE 'chat\\_%' OR setting_key IN ('notify_to', 'email', 'site_name')");
+    const rows = await query("SELECT setting_key, setting_value FROM settings WHERE setting_key LIKE 'smtp\\_%' OR setting_key LIKE 'mail\\_%' OR setting_key LIKE 'chat\\_%' OR setting_key LIKE 'form\\_%' OR setting_key LIKE 'newsletter\\_%' OR setting_key IN ('notify_to', 'email', 'phone', 'site_name')");
     return { ...DEFAULT_SETTINGS, ...Object.fromEntries(rows.map((r) => [r.setting_key, r.setting_value])) };
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -70,17 +72,23 @@ function transport(cfg) {
   });
 }
 
-/** Sends one email. Returns { ok } or { ok: false, error } – never throws. */
-export async function sendMail(cfg, { to, subject, text, replyTo }) {
+/** Sends one email. Returns { ok } or { ok: false, error } – never throws. Logged either way. */
+export async function sendMail(cfg, { to, subject, text, replyTo, kind = "Email" }) {
   if (!cfg) return { ok: false, error: "Email isn't set up yet." };
-  const recipients = Array.isArray(to) ? to : [to];
+  const recipients = (Array.isArray(to) ? to : [to]).filter(Boolean);
   if (!recipients.length) return { ok: false, error: "No recipient." };
+  const list = recipients.join(", ");
   try {
-    await transport(cfg).sendMail({ from: cfg.from, to: recipients.join(", "), replyTo: replyTo || cfg.replyTo, subject, text });
+    await transport(cfg).sendMail({ from: cfg.from, to: list, replyTo: replyTo || cfg.replyTo, subject, text });
+    logEvent("info", "email", `${kind} sent to ${list}`, { details: `Subject: ${subject}\nServer: ${cfg.host}:${cfg.port} (${cfg.secure})` });
     return { ok: true };
   } catch (err) {
+    const error = friendlyError(err);
     console.error("[mail] send failed:", err.code || "", err.message);
-    return { ok: false, error: friendlyError(err) };
+    logEvent("error", "email", `${kind} to ${list} failed: ${error}`, {
+      details: [`Subject: ${subject}`, `Server: ${cfg.host}:${cfg.port} (${cfg.secure}), login: ${cfg.user || "none"}`, `Error: ${err.code || ""} ${err.responseCode || ""} ${err.message || err}`, err.response && `Server said: ${err.response}`].filter(Boolean).join("\n"),
+    });
+    return { ok: false, error };
   }
 }
 
@@ -94,14 +102,23 @@ function friendlyError(err) {
   return `The email couldn't be sent: ${String(err.message || err).slice(0, 160)}`;
 }
 
-/* ---------------- Enquiries ---------------- */
+/* ---------------- Contact form & newsletter ---------------- */
 
+/** Replaces {name}, {service}, {site}, {phone}, {email} in the auto-reply text. */
+export function fillTemplate(text, vars) {
+  return String(text || "").replace(/\{(name|first_name|service|site|phone|email)\}/g, (_, k) => vars[k] ?? "");
+}
+
+/** New enquiry → tell the team (Site settings → Email → Contact form). */
 export async function sendEnquiryEmail(enquiry) {
   const s = await loadMailSettings();
   const cfg = mailConfig(s);
-  if (!cfg?.notify.length) return false;
+  if (!cfg || s.form_notify === "0") return false;
+  const to = splitEmails(s.form_notify_to).length ? splitEmails(s.form_notify_to) : cfg.notify;
+  if (!to.length) return false;
   const res = await sendMail(cfg, {
-    to: cfg.notify,
+    kind: "Enquiry notification",
+    to,
     replyTo: `${enquiry.name} <${enquiry.email}>`,
     subject: `New enquiry: ${enquiry.service} – ${enquiry.name}`,
     text: [
@@ -115,9 +132,44 @@ export async function sendEnquiryEmail(enquiry) {
       enquiry.message,
       "",
       `View in admin: ${SITE_URL}/admin/enquiries/${enquiry.id}`,
+      "(Reply to this email to answer the customer directly.)",
     ].join("\n"),
   });
   return res.ok;
+}
+
+/** New enquiry → thank the customer (optional). */
+export async function sendEnquiryAutoReply(enquiry) {
+  const s = await loadMailSettings();
+  const cfg = mailConfig(s);
+  if (!cfg || s.form_autoreply !== "1") return false;
+  const vars = { name: enquiry.name, first_name: enquiry.name.split(/\s+/)[0], service: enquiry.service, site: s.site_name || "our team", phone: s.phone || "", email: s.email || "" };
+  const res = await sendMail(cfg, {
+    kind: "Thank-you email",
+    to: enquiry.email,
+    subject: fillTemplate(s.form_autoreply_subject || DEFAULT_SETTINGS.form_autoreply_subject, vars).slice(0, 200),
+    text: fillTemplate(s.form_autoreply_message || DEFAULT_SETTINGS.form_autoreply_message, vars),
+  });
+  return res.ok;
+}
+
+/** New newsletter subscriber → optional team notification and welcome email. */
+export async function sendSubscriberEmails(email) {
+  const s = await loadMailSettings();
+  const cfg = mailConfig(s);
+  if (!cfg) return;
+  const site = s.site_name || "our website";
+  if (s.newsletter_notify === "1" && cfg.notify.length) {
+    await sendMail(cfg, { kind: "Subscriber notification", to: cfg.notify, subject: `New newsletter subscriber: ${email}`, text: `${email} subscribed to the newsletter on ${site}.\n\nAll subscribers: ${SITE_URL}/admin/subscribers` });
+  }
+  if (s.newsletter_welcome === "1") {
+    await sendMail(cfg, {
+      kind: "Welcome email",
+      to: email,
+      subject: `Welcome to the ${site} newsletter`,
+      text: [`Hi,`, "", `Thanks for subscribing to updates from ${site}. We'll only email you when we have something useful to share.`, "", `If this wasn't you, just ignore this email or reply and we'll remove you.`, "", `– ${site}`].join("\n"),
+    });
+  }
 }
 
 /* ---------------- Website chat ---------------- */
@@ -130,6 +182,7 @@ export async function sendLiveChatEmail(chat) {
   const cfg = mailConfig(s);
   if (!cfg?.notify.length || s.chat_notify_new === "0") return false;
   const res = await sendMail(cfg, {
+    kind: "New chat notification",
     to: cfg.notify,
     replyTo: `${chat.name} <${chat.email}>`,
     subject: `New website chat – ${chat.name}`,
@@ -164,6 +217,7 @@ export async function notifyTeamOfVisitorMessage(chatId, text) {
   if (!claim.affectedRows) return false;
   const [chat] = await query("SELECT id, visitor_name, visitor_email FROM live_chats WHERE id = ?", [chatId]);
   const res = await sendMail(cfg, {
+    kind: "Chat reminder",
     to: cfg.notify,
     replyTo: `${chat.visitor_name} <${chat.visitor_email}>`,
     subject: `New chat message from ${chat.visitor_name}`,
@@ -188,6 +242,7 @@ export async function emailVisitorReply(chatId, adminName, text) {
   const [chat] = await query("SELECT id, visitor_name, visitor_email, page_url FROM live_chats WHERE id = ?", [chatId]);
   const site = s.site_name || "our website";
   const res = await sendMail(cfg, {
+    kind: "Chat reply to visitor",
     to: chat.visitor_email,
     subject: `${site}: you have a reply to your chat`,
     text: [
@@ -222,9 +277,52 @@ export async function emailTranscript(chatId) {
   const site = s.site_name || "our website";
   const lines = rows.map((r) => `[${fmt.format(new Date(r.created_at))}] ${r.sender === "visitor" ? "You" : (r.admin_name || "Team").split(" ")[0]}: ${r.body}`);
   const res = await sendMail(cfg, {
+    kind: "Chat transcript",
     to: chat.visitor_email,
     subject: `Your chat with ${site}`,
     text: [`Hi ${chat.visitor_name.split(/\s+/)[0]},`, "", `Thanks for chatting with ${site}. Here's a copy of the conversation:`, "", ...lines, "", "Reply to this email if you have any other questions.", "", `– ${site}`].join("\n"),
   });
   return res.ok;
+}
+
+/* ---------------- Form builder (Admin → Forms) ---------------- */
+
+/**
+ * A visitor sent a form → email the team and, if switched on, thank the visitor.
+ * form: full form (with settings); rows: [{ key, label, value }]; sender: { name, firstName, email }
+ */
+export async function sendFormEmails(form, submissionId, rows, sender) {
+  const s = await loadMailSettings();
+  const cfg = mailConfig(s);
+  if (!cfg) return;
+  const site = s.site_name || "our website";
+  const vars = { form: form.name, site, name: sender.name, first_name: sender.firstName || "there", email: sender.email, ...Object.fromEntries(rows.map((r) => [r.key, r.value])) };
+  const set = form.settings;
+
+  if (set.notify === "1") {
+    const to = splitEmails(set.notify_to).length ? splitEmails(set.notify_to) : cfg.notify;
+    if (to.length) {
+      await sendMail(cfg, {
+        kind: `“${form.name}” form notification`,
+        to,
+        replyTo: sender.email ? (sender.name ? `${sender.name.replace(/[<>"]/g, "")} <${sender.email}>` : sender.email) : undefined,
+        subject: fillFormTemplate(set.notify_subject || "New {form} submission", vars).slice(0, 200),
+        text: [
+          `New submission from the “${form.name}” form:`,
+          "",
+          ...rows.map((r) => `${r.label}:\n${r.value || "–"}\n`),
+          `View in admin: ${SITE_URL}/admin/forms/${form.id}/submissions/${submissionId}`,
+          sender.email ? "(Reply to this email to answer the sender directly.)" : "",
+        ].join("\n"),
+      });
+    }
+  }
+  if (set.autoreply === "1" && sender.email) {
+    await sendMail(cfg, {
+      kind: `“${form.name}” thank-you email`,
+      to: sender.email,
+      subject: fillFormTemplate(set.autoreply_subject, vars).slice(0, 200),
+      text: fillFormTemplate(set.autoreply_message, vars),
+    });
+  }
 }

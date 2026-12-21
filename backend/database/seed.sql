@@ -37,6 +37,26 @@ INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('chat_enabled',
 INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('chat_title', 'Chat with us');
 INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('chat_welcome', 'Hi there 👋 Welcome to Sathya Infosystems. How can we help you today? Pick a topic below or type your question.');
 INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('chat_offline', 'Our team is away right now, but your message is saved and we\'ll get back to you within one business day.');
+INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('mail_enabled', '0');
+INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('smtp_host', '');
+INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('smtp_port', '587');
+INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('smtp_secure', 'starttls');
+INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('smtp_user', '');
+INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('smtp_pass', '');
+INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('mail_from', '');
+INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('mail_from_name', 'Sathya Infosystems');
+INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('notify_to', '');
+INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('chat_notify_new', '1');
+INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('chat_notify_messages', '1');
+INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('chat_email_replies', '1');
+INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('chat_transcript', '0');
+INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('form_notify', '1');
+INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('form_notify_to', '');
+INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('form_autoreply', '0');
+INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('form_autoreply_subject', 'Thanks for contacting {site}');
+INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('form_autoreply_message', 'Hi {first_name},\n\nThank you for getting in touch about {service}. We\'ve received your message and one of our team will reply within one business day.\n\nIf it\'s urgent, call us on {phone}.\n\nBest regards,\n{site}');
+INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('newsletter_notify', '0');
+INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('newsletter_welcome', '0');
 
 -- Web Development
 INSERT IGNORE INTO service_categories (slug, name, icon, description, intro, image_url, sort_order, meta_title, meta_description) VALUES ('web-development', 'Web Development', 'code', 'Beautiful, fast and secure websites and web applications – from simple brochure sites to full e-commerce platforms and custom PHP systems.', 'Your website is often the first impression customers have of your business. We design and build websites that look professional, load quickly, rank well on search engines and turn visitors into enquiries and sales.', 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=1200&q=80', 0, 'Web Development Company – Websites, E-commerce & CMS', 'Static and dynamic websites, e-commerce stores, WordPress, Magento and custom PHP applications built by Sathya Infosystems.');

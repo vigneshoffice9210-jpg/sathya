@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { logEvent } from "./logs";
 import { query } from "./db";
 import { DEFAULT_CATEGORIES, DEFAULT_PAGES, DEFAULT_POSTS, DEFAULT_SETTINGS } from "./defaults";
 import { parseMenu } from "./format";
@@ -8,6 +9,7 @@ import { parseMenu } from "./format";
 
 function logDbError(where, err) {
   console.error(`[db] ${where} failed – using default content:`, err.code || err.message);
+  logEvent("error", "database", `Couldn't load ${where.replace(/^get/, "").toLowerCase()} – the website showed default content`, { details: err });
 }
 
 const toLines = (text) =>
@@ -57,14 +59,19 @@ function withMenus(s) {
 }
 
 /** Email (SMTP) settings: read only by lib/mail.js and the admin settings page. */
-export const PRIVATE_SETTING_KEYS = ["smtp_host", "smtp_port", "smtp_secure", "smtp_user", "smtp_pass", "mail_from", "mail_from_name", "notify_to"];
+export const PRIVATE_SETTING_KEYS = [
+  "smtp_host", "smtp_port", "smtp_secure", "smtp_user", "smtp_pass", "mail_from", "mail_from_name", "notify_to",
+  "form_notify_to", "form_autoreply_subject", "form_autoreply_message",
+];
 const publicDefaults = (s) => { for (const k of PRIVATE_SETTING_KEYS) delete s[k]; return s; };
+// Only the known site settings are passed to pages; Google / tracking keys live in lib/integrations.js
+const known = (row) => Object.prototype.hasOwnProperty.call(DEFAULT_SETTINGS, row.setting_key);
 
 /** Site settings with defaults filled in, plus parsed menus (settings.menus.header / footer / bottom). */
 export const getSettings = cache(async () => {
   try {
     const rows = await query("SELECT setting_key, setting_value FROM settings");
-    const fromDb = Object.fromEntries(rows.map((r) => [r.setting_key, r.setting_value]));
+    const fromDb = Object.fromEntries(rows.filter(known).map((r) => [r.setting_key, r.setting_value]));
     for (const k of PRIVATE_SETTING_KEYS) delete fromDb[k]; // mail server details never reach page code
     return withMenus(publicDefaults({ ...DEFAULT_SETTINGS, ...fromDb }));
   } catch (err) {

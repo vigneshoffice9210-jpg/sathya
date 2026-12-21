@@ -60,6 +60,14 @@ export const DEFAULT_SETTINGS = {
   chat_notify_messages: "1",
   chat_email_replies: "1",
   chat_transcript: "0",
+  // Contact form & newsletter emails
+  form_notify: "1",
+  form_notify_to: "",
+  form_autoreply: "0",
+  form_autoreply_subject: "Thanks for contacting {site}",
+  form_autoreply_message: "Hi {first_name},\n\nThank you for getting in touch about {service}. We've received your message and one of our team will reply within one business day.\n\nIf it's urgent, call us on {phone}.\n\nBest regards,\n{site}",
+  newsletter_notify: "0",
+  newsletter_welcome: "0",
 };
 
 export const DEFAULT_CATEGORIES = [

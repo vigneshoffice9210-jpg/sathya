@@ -40,7 +40,7 @@ export default function ActionForm({
     if (state?.ok) {
       setDirty(false);
       // Never leave a typed password in the page after it has been saved
-      formRef.current?.querySelectorAll('input[type="password"]').forEach((i) => { i.value = ""; });
+      formRef.current?.querySelectorAll('input[type="password"], [data-clear-on-save]').forEach((i) => { i.value = ""; });
     }
     if (state?.message) document.querySelector(".a-form-alert")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [state]);

@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { botAnswer, parseBotMessage, QUICK_REPLIES } from "@backend/lib/chatbot";
 import { EMAIL_RE } from "@backend/lib/validation";
+import { track } from "./track";
 
 const API = "/api/live-chat";
 const OPEN_POLL_MS = 4000;
@@ -213,6 +214,7 @@ export default function ChatWidget({ config, ctx }) {
         setNotice(data.message || "We couldn't start the chat. Please try again.");
         return;
       }
+      track("chat_start", { page: pathname });
       lastId.current = 0;
       setLive({ chat: null, messages: [] });
       mergeLive(data);
