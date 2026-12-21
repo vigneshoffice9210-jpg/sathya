@@ -1,0 +1,31 @@
+import { getCategories, getPublishedPosts } from "@/lib/data";
+import { absoluteUrl } from "@/lib/site";
+
+export const revalidate = 3600;
+
+export default async function sitemap() {
+  const [categories, posts] = await Promise.all([getCategories(), getPublishedPosts()]);
+  const now = new Date();
+  const staticPages = [
+    ["/", 1.0, "weekly"],
+    ["/about", 0.7, "monthly"],
+    ["/services", 0.9, "weekly"],
+    ["/process", 0.6, "monthly"],
+    ["/why-us", 0.6, "monthly"],
+    ["/blog", 0.8, "weekly"],
+    ["/contact", 0.8, "monthly"],
+  ].map(([path, priority, changeFrequency]) => ({ url: absoluteUrl(path), lastModified: now, changeFrequency, priority }));
+
+  const categoryPages = categories.map((c) => ({
+    url: absoluteUrl(c.href), lastModified: c.updated_at ? new Date(c.updated_at) : now, changeFrequency: "monthly", priority: 0.8,
+  }));
+  const servicePages = categories.flatMap((c) =>
+    c.services.map((s) => ({
+      url: absoluteUrl(s.href), lastModified: s.updated_at ? new Date(s.updated_at) : now, changeFrequency: "monthly", priority: 0.7,
+    }))
+  );
+  const postPages = posts.map((p) => ({
+    url: absoluteUrl(p.href), lastModified: new Date(p.updated_at || p.published_at), changeFrequency: "monthly", priority: 0.6,
+  }));
+  return [...staticPages, ...categoryPages, ...servicePages, ...postPages];
+}

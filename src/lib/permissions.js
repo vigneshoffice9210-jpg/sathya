@@ -1,0 +1,57 @@
+// Roles and what each one may do. Plain data so both server code and client components can use it.
+// The server is the source of truth: every admin page and server action checks `can()` itself.
+
+export const ROLES = {
+  administrator: {
+    label: "Administrator",
+    description: "Full access: everything below plus team members, site settings, categories and the activity log.",
+  },
+  editor: {
+    label: "Editor",
+    description: "Manages content and leads: services, pages, blog posts, enquiries and subscribers.",
+  },
+  seo: {
+    label: "SEO",
+    description: "Writes and publishes blog posts, and edits search-engine titles and descriptions of every page and service.",
+  },
+};
+
+export const ROLE_KEYS = Object.keys(ROLES);
+
+const ALL = ROLE_KEYS;
+const PERMISSIONS = {
+  dashboard: ALL,
+  chat: ALL, //                                       internal team chat
+  livechat: ["administrator", "editor"], //           answer visitors in the website chat (keep in step with lib/livechat.js)
+  blog: ALL, //                                       write, edit and publish blog posts
+  seo: ALL, //                                        edit meta titles / descriptions of services, categories and pages
+  content: ["administrator", "editor"], //            edit service and page content, restore their versions
+  enquiries: ["administrator", "editor"],
+  subscribers: ["administrator", "editor"],
+  categories: ["administrator"],
+  users: ["administrator"],
+  settings: ["administrator"],
+  activity: ["administrator"],
+};
+
+/** Human-readable list for the Users page. */
+export const PERMISSION_LABELS = [
+  ["dashboard", "Dashboard & team chat"],
+  ["livechat", "Answer website live chat"],
+  ["blog", "Write & publish blog posts"],
+  ["seo", "Edit SEO titles & descriptions"],
+  ["content", "Edit services & page content"],
+  ["enquiries", "Enquiries & subscribers"],
+  ["categories", "Service categories"],
+  ["users", "Team members & roles"],
+  ["settings", "Site settings (logo, menus, header, footer)"],
+  ["activity", "Activity log"],
+];
+
+export function can(user, permission) {
+  return !!user && (PERMISSIONS[permission] || []).includes(user.role);
+}
+
+export function roleLabel(role) {
+  return ROLES[role]?.label || role;
+}

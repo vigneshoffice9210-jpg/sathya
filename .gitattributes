@@ -1,0 +1,5 @@
+# Keep LF line endings in the repository (Windows checkouts convert as needed)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
