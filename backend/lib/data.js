@@ -46,13 +46,16 @@ const fallbackCategories = () =>
     shapeCategory({ id: i + 1, sort_order: i, ...c }, c.services.map((s, j) => ({ id: j + 1, image_url: null, ...s })))
   );
 
+// The website shows only the links switched on in Admin → Menus
+const shown = (json, fallback) => parseMenu(json, fallback).filter((i) => i.show).map(({ label, href }) => ({ label, href }));
+
 function withMenus(s) {
   return {
     ...s,
     menus: {
-      header: parseMenu(s.header_menu, DEFAULT_SETTINGS.header_menu),
-      footer: parseMenu(s.footer_menu, DEFAULT_SETTINGS.footer_menu),
-      bottom: parseMenu(s.footer_bottom_menu, DEFAULT_SETTINGS.footer_bottom_menu),
+      header: shown(s.header_menu, DEFAULT_SETTINGS.header_menu),
+      footer: shown(s.footer_menu, DEFAULT_SETTINGS.footer_menu),
+      bottom: shown(s.footer_bottom_menu, DEFAULT_SETTINGS.footer_bottom_menu),
     },
     copyright: String(s.footer_copyright || "").replaceAll("{year}", String(new Date().getFullYear())),
   };
@@ -170,4 +173,31 @@ export const getPublishedPosts = cache(async () => {
 export const getPost = cache(async (slug) => {
   const posts = await getPublishedPosts();
   return posts.find((p) => p.slug === slug) ?? null;
+});
+
+/* ---------------- Your own pages (Admin → Pages → New page) ---------------- */
+
+const shapeCustomPage = (p) => ({ ...p, href: `/${p.slug}` });
+
+/** Published pages created in the admin (for the sitemap). */
+export const getPublishedCustomPages = cache(async () => {
+  try {
+    const rows = await query("SELECT id, slug, title, updated_at FROM custom_pages WHERE is_published = 1 ORDER BY title");
+    return rows.map(shapeCustomPage);
+  } catch (err) {
+    logDbError("getCustomPages", err);
+    return [];
+  }
+});
+
+/** One published page by its address, or null. */
+export const getCustomPage = cache(async (slug) => {
+  if (!/^[a-z0-9-]{1,120}$/.test(String(slug))) return null;
+  try {
+    const rows = await query("SELECT * FROM custom_pages WHERE slug = ? AND is_published = 1 LIMIT 1", [slug]);
+    return rows[0] ? shapeCustomPage(rows[0]) : null;
+  } catch (err) {
+    logDbError("getCustomPage", err);
+    return null;
+  }
 });

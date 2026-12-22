@@ -12,7 +12,8 @@ Next.js 16 (React 19) website with a MySQL database and a built-in admin panel.
   - Dashboard: quick actions, counts, an SEO-health "Needs attention" box, an enquiry chart and the latest team activity.
   - **Services:** filter by Live / Hidden / Missing SEO, by category or by search. Shows/hides with one click, with a Google preview on every edit screen.
   - **Blog:** write posts with a simple formatting toolbar (headings, lists, links, images) and preview them. Save as draft, publish now or schedule a date, and set a cover image and SEO fields.
-  - **Pages:** edit the heading, intro text and SEO title/description of Home, About, Services, Process, Why Us, Blog and Contact.
+  - **Pages:** edit the heading, intro text and SEO title/description of Home, About, Services, Process, Why Us, Blog and Contact, and **create your own pages** (Pricing, Careers, Privacy policy…) with rich content, served at `/<address>`.
+  - **Menus:** choose which links show in the main menu, footer and bottom bar, each with a show/hide switch (see below).
   - **Version history:** every service, category, blog post, page and the site settings keep their last 50 versions. You can compare any version with the current one and restore it.
   - **Activity log:** who did what and when (sign-ins, edits, restores, deletions), filterable by person, action, area and date.
   - **Website chat:** a chat button at the bottom right of every public page. An assistant answers common questions instantly (services, prices, timelines, contact details); visitors then leave their name and email to talk to the team. Replies are sent from **Website chat** in the admin, with unread badges and a sound alert. Chats can be closed, reopened, saved as an enquiry or deleted. Visitors see "team online" while an Administrator or Editor has the admin open. Chat emails are set up under **Site settings → Email** (see below).
@@ -93,6 +94,7 @@ Before going live:
 | Services & pages: all other content, restore versions | ✓ | ✓ | – |
 | Enquiries, subscribers, website chat | ✓ | ✓ | – |
 | Forms: build forms, read and export submissions | ✓ | ✓ | – |
+| Create pages, menus (show/hide links) | ✓ | ✓ | – |
 | Site Kit reports, tags & tracking codes | ✓ | – | ✓ |
 | Categories, site settings, users, activity log | ✓ | – | – |
 | Connect Google, custom code, error logs | ✓ | – | – |
@@ -109,6 +111,16 @@ Administrators set up outgoing email in the admin without editing files: SMTP se
 
 Emails are sent after the visitor gets their answer, so a slow mail server never delays the form. Every email sent or failed is listed in **Error logs**. While email is switched off in the admin, the `SMTP_*` values in `backend/.env` are used if set.
 
+## Pages & menus (Content → Pages, Content → Menus)
+
+- **New page:** Pages → **New page**. Give it a heading, optional small heading and intro, content (same toolbar as blog posts; `[[form:<address>]]` shows a form) and SEO fields. Save as a draft or publish. It's served at `/<address>` (addresses used by the site itself, like `/about`, are refused) and added to `sitemap.xml` once published. Every save is kept in the version history.
+- **Nothing is added to a menu automatically.** New pages and services stay out of the menu until you choose:
+  - tick **Show in the main menu** (with an optional short menu label) on the page or service screen, or
+  - open **Menus** and pick it from **Add from your site** (main pages, your pages, service categories, services, blog posts, forms) or add a custom link.
+- **Show/hide switch:** every link in the main menu, footer links and bottom bar has a switch. Switched-off links stay in the list with their label and position, so you can bring them back later. Reorder with the arrows; remove with the bin. The main menu shows at most 9 links (5–7 fit best).
+- **Links stay working:** if a page's or service's address changes, its menu links follow; if it's deleted, its menu links are removed.
+- The header button and the footer's list of services are still set in Site settings.
+
 ## Forms (Leads → Forms)
 
 Administrators and Editors build as many forms as they need, without code.
@@ -124,6 +136,8 @@ Administrators and Editors build as many forms as they need, without code.
 ## Error logs (Settings → Error logs)
 
 Administrators see problems without opening the server: failed emails (with the mail server's exact answer), crashes in pages, API routes and form actions (via Next.js `instrumentation.js`), database errors, Google connection problems and JavaScript errors in visitors' browsers (limited per visitor). Common problems show a "Fix it" hint. Sent emails are logged too. Filter by type, area or text. Entries are kept for 90 days and passwords/keys are removed from messages. A red badge in the sidebar counts new errors, and the dashboard warns about errors in the last 24 hours.
+
+**If the database stops** (e.g. MySQL not started in XAMPP): the website keeps showing its default content; the admin APIs answer `503` with a clear message instead of failing or signing you out; open admin pages show a red "Connection problem" bar that disappears by itself once MySQL is back; and opening the admin shows what to fix on the sign-in page. Your session is kept, so there is no need to sign in again.
 
 ## Tags & tracking (Google → Tags & tracking)
 

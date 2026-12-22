@@ -24,6 +24,8 @@ export const ENTITY_LABELS = {
   category: "Category",
   post: "Blog post",
   page: "Page",
+  custom_page: "Page",
+  menu: "Menus",
   settings: "Site settings",
   user: "Team member",
   subscriber: "Subscriber",

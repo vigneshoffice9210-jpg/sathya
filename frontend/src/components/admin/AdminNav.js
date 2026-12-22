@@ -13,19 +13,38 @@ export default function AdminNav({ groups, initialBadges }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [badges, setBadges] = useState(initialBadges);
+  const [problem, setProblem] = useState(null); // shown when the server or database can't be reached
   useEffect(() => setOpen(false), [pathname]);
 
   useEffect(() => {
     let stopped = false;
+    let t;
     const refresh = async () => {
-      if (document.hidden) return;
+      clearTimeout(t);
+      // Background tab: don't check, and keep showing what we last knew
+      if (document.hidden) { t = setTimeout(refresh, 30000); return; }
+      let trouble = null;
       try {
         const res = await fetch("/admin/api/badges", { cache: "no-store" });
-        if (res.ok && !stopped) setBadges(await res.json());
-      } catch {}
+        if (res.ok) {
+          if (!stopped) setBadges(await res.json());
+        } else if (res.status === 401) {
+          window.location.assign("/admin/login?expired=1"); // signed out elsewhere or timed out
+          return;
+        } else {
+          trouble = (await res.json().catch(() => null))?.error || "The server had a problem. Retrying…";
+        }
+      } catch {
+        trouble = "Can't reach the website server. Check that it's running and your internet connection.";
+      }
+      if (stopped) return;
+      setProblem(trouble);
+      // Check again soon while something is wrong, otherwise every 30 seconds
+      t = setTimeout(refresh, trouble ? 10000 : 30000);
     };
     refresh();
-    const t = setInterval(refresh, 30000);
+    const onVisible = () => { if (!document.hidden) refresh(); };
+    document.addEventListener("visibilitychange", onVisible);
     const onChat = (e) => setBadges((b) => ({ ...b, chat: e.detail }));
     const onLive = (e) => setBadges((b) => ({ ...b, livechat: e.detail }));
     const onErrorsSeen = () => { setBadges((b) => ({ ...b, errors: 0 })); refresh(); };
@@ -34,7 +53,8 @@ export default function AdminNav({ groups, initialBadges }) {
     window.addEventListener("admin:errors-seen", onErrorsSeen);
     return () => {
       window.removeEventListener("admin:errors-seen", onErrorsSeen);
-      stopped = true; clearInterval(t);
+      stopped = true; clearTimeout(t);
+      document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("admin:chat-unread", onChat);
       window.removeEventListener("admin:livechat-unread", onLive);
     };
@@ -44,6 +64,12 @@ export default function AdminNav({ groups, initialBadges }) {
 
   return (
     <>
+      {problem && (
+        <div className="a-conn" role="alert">
+          <AIcon name="alert" size={18} />
+          <span><strong>Connection problem.</strong> {problem} Changes can't be saved until this is fixed; this message disappears when it's back.</span>
+        </div>
+      )}
       <button className="a-menu-btn" aria-expanded={open} aria-controls="admin-nav" onClick={() => setOpen((o) => !o)}>
         <AIcon name={open ? "x" : "menu"} /> {open ? "Close" : "Menu"}
       </button>

@@ -8,6 +8,7 @@ export const REVISION_FIELDS = {
   category: ["name", "slug", "icon", "description", "intro", "image_url", "sort_order", "meta_title", "meta_description"],
   post: ["title", "slug", "excerpt", "content", "cover_image", "category", "tags", "status", "published_at", "meta_title", "meta_description"],
   page: ["eyebrow", "title", "lead", "meta_title", "meta_description"],
+  custom_page: ["title", "slug", "eyebrow", "lead", "content", "is_published", "meta_title", "meta_description"],
   settings: SETTING_KEYS,
 };
 
@@ -77,6 +78,7 @@ export function editUrl(type, entityId) {
     category: `/admin/categories/${entityId}`,
     post: `/admin/blog/${entityId}`,
     page: `/admin/pages/${entityId}`,
+    custom_page: `/admin/pages/custom/${entityId}`,
     settings: "/admin/settings",
   }[type];
 }

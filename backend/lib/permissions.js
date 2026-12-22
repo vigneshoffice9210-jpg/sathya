@@ -8,7 +8,7 @@ export const ROLES = {
   },
   editor: {
     label: "Editor",
-    description: "Manages content and leads: services, pages, blog posts, forms, enquiries and subscribers.",
+    description: "Manages content and leads: services, pages, menus, blog posts, forms, enquiries and subscribers.",
   },
   seo: {
     label: "SEO",
@@ -28,6 +28,7 @@ const PERMISSIONS = {
   content: ["administrator", "editor"], //            edit service and page content, restore their versions
   enquiries: ["administrator", "editor"],
   forms: ["administrator", "editor"], //              build forms and read what visitors send
+  menus: ["administrator", "editor"], //              main menu, footer links: add, hide, reorder
   subscribers: ["administrator", "editor"],
   categories: ["administrator"],
   users: ["administrator"],
@@ -48,9 +49,10 @@ export const PERMISSION_LABELS = [
   ["content", "Edit services & page content"],
   ["enquiries", "Enquiries & subscribers"],
   ["forms", "Forms & form submissions"],
+  ["menus", "Menus (header & footer links)"],
   ["categories", "Service categories"],
   ["users", "Team members & roles"],
-  ["settings", "Site settings (logo, menus, header, footer)"],
+  ["settings", "Site settings (logo, contact details, header, footer)"],
   ["activity", "Activity log"],
   ["sitekit", "Site Kit (Search Console, Analytics, PageSpeed)"],
   ["tracking", "Tags & tracking codes"],

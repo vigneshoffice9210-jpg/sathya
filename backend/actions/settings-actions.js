@@ -20,30 +20,6 @@ const TOGGLES = [
 ];
 const SMTP_SECURITY = ["starttls", "ssl", "none"];
 const LONG = { footer_about: 600, address: 300, chat_welcome: 400, chat_offline: 400, form_autoreply_message: 3000, form_autoreply_subject: 200 };
-const MENU_LABELS = { header_menu: "Main menu", footer_menu: "Footer links", footer_bottom_menu: "Bottom bar links" };
-
-function readMenu(fd, key, errors) {
-  let list;
-  try {
-    list = JSON.parse(String(fd.get(key) || "[]"));
-  } catch {
-    errors.push(`${MENU_LABELS[key]}: could not be read – please try again.`);
-    return "[]";
-  }
-  if (!Array.isArray(list)) list = [];
-  const clean = [];
-  for (const item of list.slice(0, 12)) {
-    const label = String(item?.label || "").trim().slice(0, 40);
-    const href = String(item?.href || "").trim().slice(0, 300);
-    if (!label && !href) continue;
-    if (!label) { errors.push(`${MENU_LABELS[key]}: every link needs a label.`); continue; }
-    if (!isSafeHref(href)) { errors.push(`${MENU_LABELS[key]}: “${label}” needs a link starting with / (a page on this site) or https://`); continue; }
-    clean.push({ label, href });
-  }
-  if (key === "header_menu" && clean.length === 0) errors.push("The main menu needs at least one link.");
-  return JSON.stringify(clean);
-}
-
 async function loadSettings() {
   // Only this form's keys (Google / tracking settings are saved on their own page)
   const rows = await query("SELECT setting_key, setting_value FROM settings WHERE setting_key IN (?)", [SETTING_KEYS]);
@@ -60,7 +36,7 @@ export async function saveSettingsAction(_prev, fd) {
       // Write-only: an empty field keeps the saved password; it is stored encrypted, never shown again
       const typed = String(fd.get("smtp_pass") ?? "").slice(0, 300);
       values[k] = checked(fd, "smtp_pass_clear") ? "" : typed ? encryptSecret(typed) : before.smtp_pass || "";
-    } else if (MENU_KEYS.includes(k)) values[k] = readMenu(fd, k, errors);
+    } else if (MENU_KEYS.includes(k)) values[k] = before[k]; // menus are saved in Admin → Menus
     else if (TOGGLES.includes(k)) values[k] = checked(fd, k) ? "1" : "0";
     else values[k] = str(fd, k, LONG[k] || 300);
   }

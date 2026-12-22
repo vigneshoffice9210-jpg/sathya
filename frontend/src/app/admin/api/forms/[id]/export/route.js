@@ -1,3 +1,4 @@
+import { apiRoute } from "@backend/lib/api";
 import { getCurrentAdmin } from "@backend/lib/auth";
 import { can } from "@backend/lib/permissions";
 import { query } from "@backend/lib/db";
@@ -14,7 +15,7 @@ const csvCell = (v) => {
   return `"${s.replace(/"/g, '""')}"`;
 };
 
-export async function GET(req, { params }) {
+async function handleGet(req, { params }) {
   const admin = await getCurrentAdmin();
   if (!admin || !can(admin, "forms")) return new Response("Not allowed", { status: 403 });
   const id = Number.parseInt((await params).id, 10);
@@ -40,3 +41,5 @@ export async function GET(req, { params }) {
     headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${file}"`, "Cache-Control": "no-store" },
   });
 }
+
+export const GET = apiRoute("Form CSV download", handleGet);

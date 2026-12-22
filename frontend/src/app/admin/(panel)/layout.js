@@ -34,6 +34,7 @@ export default async function PanelLayout({ children }) {
         ...item("seo", "/admin/services", "Services", "layers"),
         ...item("blog", "/admin/blog", "Blog posts", "pen"),
         ...item("seo", "/admin/pages", "Pages", "file"),
+        ...item("menus", "/admin/menus", "Menus", "menu"),
       ],
     },
     {

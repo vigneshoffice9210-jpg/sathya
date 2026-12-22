@@ -1,3 +1,4 @@
+import { apiRoute } from "@backend/lib/api";
 import { getCurrentAdmin } from "@backend/lib/auth";
 import { can } from "@backend/lib/permissions";
 import { loadConversations, loadMessages, markRead, parseConversation } from "@backend/lib/chat";
@@ -6,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 // GET /admin/api/chat?c=team&after=123  → new messages in that conversation + unread counts.
 // Polled every few seconds by the chat screen. Viewing a conversation marks it as read.
-export async function GET(request) {
+async function handleGet(request) {
   const admin = await getCurrentAdmin();
   if (!admin || !can(admin, "chat")) return Response.json({ error: "Not signed in" }, { status: 401 });
 
@@ -20,3 +21,5 @@ export async function GET(request) {
   const conversations = await loadConversations(admin.id);
   return Response.json({ messages, conversations }, { headers: { "Cache-Control": "no-store" } });
 }
+
+export const GET = apiRoute("Team chat", handleGet);

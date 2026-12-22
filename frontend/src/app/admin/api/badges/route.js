@@ -1,3 +1,4 @@
+import { apiRoute } from "@backend/lib/api";
 import { getCurrentAdmin } from "@backend/lib/auth";
 import { queryOne } from "@backend/lib/db";
 import { can } from "@backend/lib/permissions";
@@ -9,7 +10,7 @@ import { newSubmissionsTotal } from "@backend/lib/forms";
 export const dynamic = "force-dynamic";
 
 // Counts for the sidebar badges (new enquiries, unread chat), refreshed every 30 seconds.
-export async function GET() {
+async function handleGet() {
   const admin = await getCurrentAdmin();
   if (!admin) return Response.json({ error: "Not signed in" }, { status: 401 });
   const live = can(admin, "livechat");
@@ -23,3 +24,5 @@ export async function GET() {
   ]);
   return Response.json({ enquiries: Number(enq?.n || 0), chat, livechat, errors, forms }, { headers: { "Cache-Control": "no-store" } });
 }
+
+export const GET = apiRoute("Sidebar badges", handleGet);

@@ -12,6 +12,7 @@ import { DEFAULT_PAGES, DEFAULT_SETTINGS } from "../lib/defaults";
 import { fmtDateTime, SETTING_KEYS } from "../lib/format";
 import { hasFile, saveImageUpload } from "../lib/uploads";
 import { editUrl, ensureBaseline, getRevision, recordRevision, REVISION_FIELDS } from "../lib/revisions";
+import { applyMenuChoice, moveMenuLinks, removeMenuLinks } from "../lib/menus";
 
 // Every exported function is a public endpoint and checks permissions itself.
 // Each save stores a version (content_revisions) and an activity-log entry.
@@ -29,6 +30,15 @@ async function imageFrom(fd, fileKey, urlKey) {
   const url = str(fd, urlKey, 500);
   return isImageUrl(url) ? { url: url || null } : { error: IMAGE_HINT };
 }
+
+/** Address of a service page, e.g. /services/web-development/static-websites */
+async function serviceHref(categoryId, slug) {
+  const cat = await queryOne("SELECT slug FROM service_categories WHERE id = ?", [categoryId]);
+  return cat && slug ? `/services/${cat.slug}/${slug}` : null;
+}
+
+/** The "Show in the main menu" box: only for roles that manage menus. */
+const menuChoice = (fd, admin, link) => (can(admin, "menus") ? applyMenuChoice(fd, admin, link) : "");
 
 function seoFields(fd) {
   return { meta_title: str(fd, "meta_title", 160) || null, meta_description: str(fd, "meta_description", 300) || null };
@@ -84,12 +94,16 @@ export async function saveServiceAction(_prev, fd) {
     await query("UPDATE services SET ? WHERE id = ?", [data, id]);
     await recordRevision("service", id, data, admin, str(fd, "note", 200) || "Edited");
     await logActivity(admin, "update", { type: "service", id, summary: `Edited service “${data.title}”` });
+    const href = await serviceHref(data.category_id, data.slug);
+    await moveMenuLinks(await serviceHref(before.category_id, before.slug), href, admin);
+    const menuNote = await menuChoice(fd, admin, { href, label: data.title });
     refreshSite();
-    return { ok: true, message: `“${data.title}” saved${data.is_published ? " and live on the website" : " (hidden from the website)"}.` };
+    return { ok: true, message: `“${data.title}” saved${data.is_published ? " and live on the website" : " (hidden from the website)"}.${menuNote}` };
   }
   const res = await query("INSERT INTO services SET ?", [data]);
   await recordRevision("service", res.insertId, data, admin, "Created");
   await logActivity(admin, "create", { type: "service", id: res.insertId, summary: `Created service “${data.title}”` });
+  await menuChoice(fd, admin, { href: await serviceHref(data.category_id, data.slug), label: data.title });
   refreshSite();
   redirect(`/admin/services/${res.insertId}?created=1`);
 }
@@ -110,9 +124,11 @@ export async function toggleServiceAction(formData) {
 export async function deleteServiceAction(formData) {
   const admin = await requireAdmin({ perm: "content" });
   const id = int(formData, "id");
-  const row = id ? await queryOne("SELECT title FROM services WHERE id = ?", [id]) : null;
+  const row = id ? await queryOne("SELECT title, slug, category_id FROM services WHERE id = ?", [id]) : null;
   if (row) {
+    const href = await serviceHref(row.category_id, row.slug);
     await query("DELETE FROM services WHERE id = ?", [id]);
+    await removeMenuLinks(href, admin);
     await logActivity(admin, "delete", { type: "service", id, summary: `Deleted service “${row.title}”` });
   }
   refreshSite();
@@ -162,6 +178,12 @@ export async function saveCategoryAction(_prev, fd) {
   if (before) {
     await ensureBaseline("category", id, before);
     await query("UPDATE service_categories SET ? WHERE id = ?", [data, id]);
+    if (before.slug !== data.slug) {
+      await moveMenuLinks(`/services/${before.slug}`, `/services/${data.slug}`, admin);
+      for (const sv of await query("SELECT slug FROM services WHERE category_id = ?", [id])) {
+        await moveMenuLinks(`/services/${before.slug}/${sv.slug}`, `/services/${data.slug}/${sv.slug}`, admin);
+      }
+    }
     await recordRevision("category", id, data, admin, "Edited");
     await logActivity(admin, "update", { type: "category", id, summary: `Edited category “${data.name}”` });
     refreshSite();
@@ -218,8 +240,91 @@ export async function savePageAction(_prev, fd) {
   );
   await recordRevision("page", key, data, admin, full ? "Edited" : "SEO details updated");
   await logActivity(admin, "update", { type: "page", id: key, summary: `Edited the ${def.label} page` });
+  const menuNote = await menuChoice(fd, admin, { href: def.path, label: def.label });
   refreshSite();
-  return { ok: true, message: `${def.label} page saved and live.` };
+  return { ok: true, message: `${def.label} page saved and live.${menuNote}` };
+}
+
+/* ---------------- Your own pages (served at /<slug>) ---------------- */
+
+// Addresses already used by the website itself
+const RESERVED_SLUGS = new Set([
+  "about", "services", "process", "why-us", "blog", "contact", "forms", "admin", "api", "media", "sitemap", "robots",
+  "home", "index", "new", "login", "logout", "search", "favicon", "static", "public", "next", "_next", "manifest",
+]);
+
+export async function saveCustomPageAction(_prev, fd) {
+  const admin = await requireAdmin({ perm: "seo" });
+  const id = int(fd, "id");
+  const before = id ? await queryOne("SELECT * FROM custom_pages WHERE id = ?", [id]) : null;
+  if (id && !before) return { ok: false, message: "That page no longer exists." };
+
+  // SEO role: only the search-engine fields of an existing page
+  if (!can(admin, "content")) {
+    if (!before) return { ok: false, message: "Only Editors and Administrators can create pages." };
+    await ensureBaseline("custom_page", id, before);
+    await query("UPDATE custom_pages SET ? WHERE id = ?", [seoFields(fd), id]);
+    const after = await queryOne("SELECT * FROM custom_pages WHERE id = ?", [id]);
+    await recordRevision("custom_page", id, after, admin, "SEO details updated");
+    await logActivity(admin, "update", { type: "custom_page", id, summary: `Updated SEO of page “${before.title}”` });
+    refreshSite();
+    return { ok: true, message: "SEO details saved." };
+  }
+
+  const status = str(fd, "status");
+  const data = {
+    title: str(fd, "title", 200),
+    slug: slugify(str(fd, "slug", 120) || str(fd, "title", 200)),
+    eyebrow: str(fd, "eyebrow", 80),
+    lead: str(fd, "lead", 600),
+    content: str(fd, "content", 100000),
+    is_published: status ? (status === "published" ? 1 : 0) : before?.is_published ?? 0,
+    ...seoFields(fd),
+  };
+  const errors = [];
+  if (data.title.length < 3) errors.push("Give the page a heading (at least 3 characters).");
+  if (!data.slug) errors.push("Web address is required.");
+  else if (RESERVED_SLUGS.has(data.slug)) errors.push(`The address /${data.slug} is already used by the website. Choose another one.`);
+  else if (await queryOne("SELECT id FROM custom_pages WHERE slug = ? AND id <> ?", [data.slug, id || 0])) errors.push(`Another page already uses /${data.slug}.`);
+  if (data.is_published && data.content.replace(/\s+/g, " ").trim().length < 20) errors.push("Add some content (20+ characters) before publishing.");
+  if (data.meta_title && data.meta_title.length < 10) errors.push("The meta title is too short to be useful in search results.");
+  if (errors.length) return { ok: false, message: errors.join(" ") };
+
+  const href = `/${data.slug}`;
+  const note = data.is_published && !before?.is_published ? "Published" : !data.is_published && before?.is_published ? "Moved to drafts" : before ? "Edited" : "Created";
+  if (before) {
+    await ensureBaseline("custom_page", id, before);
+    await query("UPDATE custom_pages SET ? WHERE id = ?", [data, id]);
+    await recordRevision("custom_page", id, data, admin, note);
+    await logActivity(admin, note === "Published" ? "publish" : note === "Moved to drafts" ? "unpublish" : "update", { type: "custom_page", id, summary: `${note} page “${data.title}”` });
+    await moveMenuLinks(`/${before.slug}`, href, admin);
+    const menuNote = await menuChoice(fd, admin, { href, label: data.title });
+    refreshSite();
+    return {
+      ok: true,
+      message: (data.is_published ? `Saved. The page is live at ${href}.` : "Draft saved. It isn't visible on the website yet.") + menuNote +
+        (!data.is_published && menuNote.includes("main menu") && !menuNote.includes("Hidden") ? " (The menu link works once the page is published.)" : ""),
+    };
+  }
+  const res = await query("INSERT INTO custom_pages SET ?", [data]);
+  await recordRevision("custom_page", res.insertId, data, admin, note);
+  await logActivity(admin, data.is_published ? "publish" : "create", { type: "custom_page", id: res.insertId, summary: `${note} page “${data.title}”` });
+  await menuChoice(fd, admin, { href, label: data.title });
+  refreshSite();
+  redirect(`/admin/pages/custom/${res.insertId}?created=1`);
+}
+
+export async function deleteCustomPageAction(formData) {
+  const admin = await requireAdmin({ perm: "content" });
+  const id = int(formData, "id");
+  const row = id ? await queryOne("SELECT title, slug FROM custom_pages WHERE id = ?", [id]) : null;
+  if (row) {
+    await query("DELETE FROM custom_pages WHERE id = ?", [id]);
+    await removeMenuLinks(`/${row.slug}`, admin);
+    await logActivity(admin, "delete", { type: "custom_page", id, summary: `Deleted page “${row.title}”` });
+  }
+  refreshSite();
+  redirect("/admin/pages?deleted=1");
 }
 
 /* ---------------- Blog ---------------- */
@@ -296,12 +401,13 @@ export async function deletePostAction(formData) {
 
 /* ---------------- Restore an earlier version ---------------- */
 
-const RESTORE_PERMISSION = { service: "content", page: "content", category: "categories", post: "blog", settings: "settings" };
+const RESTORE_PERMISSION = { service: "content", page: "content", custom_page: "content", category: "categories", post: "blog", settings: "settings" };
 
 async function currentRow(type, id) {
   if (type === "service") return queryOne("SELECT * FROM services WHERE id = ?", [id]);
   if (type === "category") return queryOne("SELECT * FROM service_categories WHERE id = ?", [id]);
   if (type === "post") return queryOne("SELECT * FROM blog_posts WHERE id = ?", [id]);
+  if (type === "custom_page") return queryOne("SELECT * FROM custom_pages WHERE id = ?", [id]);
   if (type === "page") return DEFAULT_PAGES[id] ? (await queryOne("SELECT * FROM pages WHERE page_key = ?", [id])) || { ...DEFAULT_PAGES[id] } : null;
   if (type === "settings") {
     const rows = await query("SELECT setting_key, setting_value FROM settings");
@@ -329,6 +435,7 @@ export async function restoreRevisionAction(formData) {
     if (!(await queryOne("SELECT id FROM service_categories WHERE id = ?", [data.category_id]))) data.category_id = current.category_id;
     if (await queryOne("SELECT id FROM services WHERE category_id = ? AND slug = ? AND id <> ?", [data.category_id, data.slug, entityId])) redirect(`${back}?restore_error=slug`);
   }
+  if (type === "custom_page" && (await queryOne("SELECT id FROM custom_pages WHERE slug = ? AND id <> ?", [data.slug, entityId]))) redirect(`${back}?restore_error=slug`);
   if (type === "category" && (await queryOne("SELECT id FROM service_categories WHERE slug = ? AND id <> ?", [data.slug, entityId]))) redirect(`${back}?restore_error=slug`);
   if (type === "post") {
     if (await queryOne("SELECT id FROM blog_posts WHERE slug = ? AND id <> ?", [data.slug, entityId])) redirect(`${back}?restore_error=slug`);
@@ -339,6 +446,10 @@ export async function restoreRevisionAction(formData) {
   if (type === "service") await query("UPDATE services SET ? WHERE id = ?", [data, entityId]);
   if (type === "category") await query("UPDATE service_categories SET ? WHERE id = ?", [data, entityId]);
   if (type === "post") await query("UPDATE blog_posts SET ? WHERE id = ?", [data, entityId]);
+  if (type === "custom_page") {
+    await query("UPDATE custom_pages SET ? WHERE id = ?", [{ ...data, content: data.content || "" }, entityId]);
+    await moveMenuLinks(`/${current.slug}`, `/${data.slug}`, admin);
+  }
   if (type === "page") {
     await query(
       `INSERT INTO pages (page_key, eyebrow, title, lead, meta_title, meta_description) VALUES (?, ?, ?, ?, ?, ?)

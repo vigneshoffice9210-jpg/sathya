@@ -940,3 +940,6 @@ fieldset.field { border: 0; padding: 0; min-width: 0; }
   .dform__grid > .dform__half { grid-column: 1 / -1; }
   .form { padding: 24px 18px; }
 }
+
+/* Pages made in Admin → Pages → New page */
+.custom-page { max-width: 860px; }

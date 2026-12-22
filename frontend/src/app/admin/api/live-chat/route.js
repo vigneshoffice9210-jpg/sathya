@@ -1,3 +1,4 @@
+import { apiRoute } from "@backend/lib/api";
 import { getCurrentAdmin } from "@backend/lib/auth";
 import { queryOne } from "@backend/lib/db";
 import { can } from "@backend/lib/permissions";
@@ -7,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 // GET /admin/api/live-chat?status=open&q=&chat=12&after=340
 // → chat list, counts, and (when chat is given) its new messages. Viewing a chat marks it as read.
-export async function GET(request) {
+async function handleGet(request) {
   const admin = await getCurrentAdmin();
   if (!admin || !can(admin, "livechat")) return Response.json({ error: "Not signed in" }, { status: 401 });
   await touchPresence(admin.id);
@@ -33,3 +34,5 @@ export async function GET(request) {
     { headers: { "Cache-Control": "no-store" } }
   );
 }
+
+export const GET = apiRoute("Website chat inbox", handleGet);

@@ -176,11 +176,14 @@ export default function FormBuilder({ form, siteUrl, isNew = false }) {
   const hiddenRef = useRef(null);
   const labelRefs = useRef({});
   const focusIndex = useRef(null);
-  const first = useRef(true);
+  const lastFields = useRef(null);
 
   // Changes made with buttons (add, move, delete) also count as "unsaved changes"
   useEffect(() => {
-    if (first.current) { first.current = false; return; }
+    // Compare with the last value (React runs effects twice on mount in development)
+    const now = JSON.stringify(fields);
+    if (lastFields.current === null || lastFields.current === now) { lastFields.current = now; return; }
+    lastFields.current = now;
     hiddenRef.current?.dispatchEvent(new Event("input", { bubbles: true }));
     if (focusIndex.current != null) {
       const el = labelRefs.current[focusIndex.current];

@@ -1,13 +1,14 @@
 import ActionForm from "@/components/admin/ActionForm";
 import ImageField from "@/components/admin/ImageField";
-import MenuEditor from "@/components/admin/MenuEditor";
+import Link from "next/link";
 import RevisionHistory from "@/components/admin/RevisionHistory";
 import Tabs from "@/components/admin/Tabs";
 import TestEmailButton from "@/components/admin/TestEmailButton";
 import { loadMailSettings, mailConfig } from "@backend/lib/mail";
 import { saveSettingsAction } from "@backend/actions/settings-actions";
 import { requireAdmin } from "@backend/lib/auth";
-import { getCategories, getSettings } from "@backend/lib/data";
+import { getSettings } from "@backend/lib/data";
+import { menuLinkOptions } from "@backend/lib/menus";
 import { DEFAULT_PAGES } from "@backend/lib/defaults";
 
 export const metadata = { title: "Site settings" };
@@ -42,22 +43,26 @@ const TABS = [
   { id: "email", label: "Email", icon: "mail" },
 ];
 
+/** Menus have their own screen (Admin → Menus). */
+function MenusLink({ what }) {
+  return (
+    <p className="a-alert a-alert--info">
+      The {what} are edited in <Link href="/admin/menus"><strong>Menus</strong></Link>: add pages and services, switch links on or off and change their order.
+    </p>
+  );
+}
+
 export default async function SettingsPage({ searchParams }) {
   const admin = await requireAdmin({ perm: "settings" });
   const sp = await searchParams;
-  const [publicSettings, categories, mail] = await Promise.all([getSettings(), getCategories(), loadMailSettings()]);
+  const [publicSettings, linkGroups, mail] = await Promise.all([getSettings(), menuLinkOptions(), loadMailSettings()]);
+  const pages = linkGroups.flatMap((g) => g.items);
   // Mail settings are kept out of getSettings(); the saved password is never sent to the browser
   const { smtp_pass: savedPass, ...mailFields } = mail;
   const s = { ...publicSettings, ...mailFields };
   const usingEnv = mailConfig(mail)?.source === "env";
 
   // Suggestions for the menu link pickers: every page on the site
-  const pages = [
-    ...Object.values(DEFAULT_PAGES).map((p) => ({ label: p.label, href: p.path })),
-    ...categories.map((c) => ({ label: c.name, href: c.href })),
-    ...categories.flatMap((c) => c.services.map((x) => ({ label: x.title, href: x.href }))),
-    { label: "Sitemap", href: "/sitemap.xml" },
-  ];
 
   return (
     <>
@@ -101,8 +106,7 @@ export default async function SettingsPage({ searchParams }) {
 
           {/* Header */}
           <div className="a-card">
-            <MenuEditor name="header_menu" label="Main menu" items={s.menus.header} pages={pages} max={9}
-              hint="The links across the top of every page. Pick a page from the list or type any link. Keep it to 5–7 links so it fits on laptops." />
+            <MenusLink what="main menu" />
             <fieldset className="a-fieldset">
               <legend>Header button</legend>
               <Switch s={s} name="header_cta_show" label="Show the highlighted button at the end of the menu" />
@@ -120,9 +124,7 @@ export default async function SettingsPage({ searchParams }) {
               <textarea id="footer_about" name="footer_about" rows={3} maxLength={600} defaultValue={s.footer_about} />
               <small className="a-hint">Shown under the logo in the footer.</small>
             </div>
-            <MenuEditor name="footer_menu" label="Footer “Company” links" items={s.menus.footer} pages={pages} max={12} />
-            <MenuEditor name="footer_bottom_menu" label="Bottom bar links" items={s.menus.bottom} pages={pages} max={8}
-              hint="Small links on the very last line, e.g. Sitemap or Privacy Policy." />
+            <MenusLink what="footer links and bottom bar" />
             <div className="a-form__row">
               <Switch s={s} name="footer_show_services" label="List all services in the footer" hint="Good for SEO: links every service page from every page." />
               <Switch s={s} name="footer_show_newsletter" label="Show the newsletter sign-up" />

@@ -8,6 +8,7 @@ import { deleteServiceAction, saveServiceAction } from "@backend/actions/content
 import { requireAdmin } from "@backend/lib/auth";
 import { can } from "@backend/lib/permissions";
 import { query, queryOne } from "@backend/lib/db";
+import { mainMenuState } from "@backend/lib/menus";
 
 export const metadata = { title: "Edit service" };
 
@@ -21,6 +22,8 @@ export default async function EditService({ params, searchParams }) {
   ]);
   if (!service) notFound();
   const canEdit = can(admin, "content");
+  const cat = categories.find((c) => c.id === service.category_id);
+  const menu = can(admin, "menus") ? { state: await mainMenuState(cat ? `/services/${cat.slug}/${service.slug}` : null) } : null;
 
   return (
     <>
@@ -31,7 +34,7 @@ export default async function EditService({ params, searchParams }) {
       {sp.created && <div className="a-alert a-alert--ok">Service created{service.is_published ? " and live on the website" : ""}.</div>}
 
       <ActionForm action={saveServiceAction} hideActions className="a-form a-editor">
-        <ServiceFields service={service} categories={categories} canEdit={canEdit} />
+        <ServiceFields service={service} categories={categories} canEdit={canEdit} menu={menu} />
       </ActionForm>
 
       <div className="a-editor a-editor--below">

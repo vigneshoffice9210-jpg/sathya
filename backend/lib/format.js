@@ -38,13 +38,16 @@ export function safeNext(next) {
 export const SETTING_KEYS = Object.keys(DEFAULT_SETTINGS);
 export const MENU_KEYS = ["header_menu", "footer_menu", "footer_bottom_menu"];
 
-/** Menu links are stored as JSON; anything malformed falls back to the default menu. */
+/**
+ * Menu links are stored as JSON [{ label, href, show }]; anything malformed falls back to the default menu.
+ * show: false keeps a link in the menu editor without showing it on the website (older menus have no flag = shown).
+ */
 export function parseMenu(json, fallbackJson = "[]") {
   const clean = (list) =>
     Array.isArray(list)
       ? list
           .filter((i) => i && typeof i.label === "string" && typeof i.href === "string" && i.label.trim() && isSafeHref(i.href))
-          .map((i) => ({ label: i.label.trim().slice(0, 40), href: i.href.trim().slice(0, 300) }))
+          .map((i) => ({ label: i.label.trim().slice(0, 40), href: i.href.trim().slice(0, 300), show: i.show !== false }))
       : null;
   try {
     const list = clean(JSON.parse(json));

@@ -74,7 +74,8 @@ export async function loginAction(_prev, formData) {
 }
 
 export async function logoutAction() {
-  const admin = await getCurrentAdmin();
+  // Signing out must work even while the database is unreachable
+  const admin = await getCurrentAdmin().catch(() => null);
   if (admin) await logActivity(admin, "logout", { type: "account", id: admin.id, summary: "Signed out" });
   await destroySession();
   redirect("/admin/login");

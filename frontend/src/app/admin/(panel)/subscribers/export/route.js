@@ -1,9 +1,10 @@
+import { apiRoute } from "@backend/lib/api";
 import { getCurrentAdmin } from "@backend/lib/auth";
 import { query } from "@backend/lib/db";
 import { can } from "@backend/lib/permissions";
 
 // Route handlers don't run the admin layout, so check the session here.
-export async function GET() {
+async function handleGet() {
   const admin = await getCurrentAdmin();
   if (!can(admin, "subscribers")) return new Response("Unauthorized", { status: 401 });
   const rows = await query("SELECT email, status, created_at FROM subscribers ORDER BY created_at DESC");
@@ -25,3 +26,5 @@ export async function GET() {
     },
   });
 }
+
+export const GET = apiRoute("Subscribers CSV download", handleGet);

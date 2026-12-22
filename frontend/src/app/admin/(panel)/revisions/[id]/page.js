@@ -12,13 +12,14 @@ import { ENTITY_LABELS } from "@backend/lib/activity";
 
 export const metadata = { title: "Compare versions" };
 
-const VIEW_PERMISSION = { service: "seo", category: "seo", page: "seo", post: "blog", settings: "settings" };
-const RESTORE_PERMISSION = { service: "content", page: "content", category: "categories", post: "blog", settings: "settings" };
+const VIEW_PERMISSION = { service: "seo", category: "seo", page: "seo", custom_page: "seo", post: "blog", settings: "settings" };
+const RESTORE_PERMISSION = { service: "content", page: "content", custom_page: "content", category: "categories", post: "blog", settings: "settings" };
 
 async function loadCurrent(type, id) {
   if (type === "service") return queryOne("SELECT * FROM services WHERE id = ?", [id]);
   if (type === "category") return queryOne("SELECT * FROM service_categories WHERE id = ?", [id]);
   if (type === "post") return queryOne("SELECT * FROM blog_posts WHERE id = ?", [id]);
+  if (type === "custom_page") return queryOne("SELECT * FROM custom_pages WHERE id = ?", [id]);
   if (type === "page") return (await queryOne("SELECT * FROM pages WHERE page_key = ?", [id])) || DEFAULT_PAGES[id] || null;
   if (type === "settings") {
     const rows = await query("SELECT setting_key, setting_value FROM settings");

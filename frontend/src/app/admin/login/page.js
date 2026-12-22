@@ -4,12 +4,28 @@ import { redirect } from "next/navigation";
 import LoginForm from "@/components/admin/LoginForm";
 import { getCurrentAdmin } from "@backend/lib/auth";
 import { safeNext } from "@backend/lib/format";
+import { DatabaseUnavailableError, DB_MESSAGES, dbProblem, query } from "@backend/lib/db";
 
 export const metadata = { title: "Sign in" };
 
 export default async function LoginPage({ searchParams }) {
-  const { next, expired } = await searchParams;
-  if (await getCurrentAdmin()) redirect(safeNext(next));
+  const { next, expired, db } = await searchParams;
+  let dbIssue = null;
+  try {
+    if (await getCurrentAdmin()) redirect(safeNext(next));
+  } catch (err) {
+    if (!(err instanceof DatabaseUnavailableError)) throw err;
+    dbIssue = err.kind;
+  }
+  // Sent here because the database was down: check whether it still is
+  if (!dbIssue && db) {
+    try {
+      await query("SELECT 1");
+    } catch (err) {
+      dbIssue = dbProblem(err) || "down";
+    }
+  }
+  const dbMessage = dbIssue ? DB_MESSAGES[dbIssue] : null;
 
   return (
     <div className="a-login">
@@ -19,7 +35,17 @@ export default async function LoginPage({ searchParams }) {
         </Link>
         <h1>Sign in to the admin panel</h1>
         <p className="a-muted">Manage enquiries, services, subscribers and site settings.</p>
-        {expired && (
+        {dbMessage && (
+          <div className="a-alert a-alert--err" role="alert">
+            <strong>The admin panel can't load right now.</strong> {dbMessage} Then <Link href="/admin">try again</Link>.
+          </div>
+        )}
+        {db && !dbMessage && (
+          <div className="a-alert a-alert--ok" role="status">
+            The database is reachable again. <Link href="/admin">Go to the dashboard</Link>, or sign in below.
+          </div>
+        )}
+        {expired && !dbMessage && (
           <div className="a-alert a-alert--warn" role="status">
             You were signed out because your session ended (inactivity, a password change, or signing out from another device). Please sign in again.
           </div>

@@ -1,10 +1,10 @@
-import { getCategories, getPublishedPosts } from "@backend/lib/data";
+import { getCategories, getPublishedCustomPages, getPublishedPosts } from "@backend/lib/data";
 import { absoluteUrl } from "@backend/lib/site";
 
 export const revalidate = 3600;
 
 export default async function sitemap() {
-  const [categories, posts] = await Promise.all([getCategories(), getPublishedPosts()]);
+  const [categories, posts, custom] = await Promise.all([getCategories(), getPublishedPosts(), getPublishedCustomPages()]);
   const now = new Date();
   const staticPages = [
     ["/", 1.0, "weekly"],
@@ -27,5 +27,8 @@ export default async function sitemap() {
   const postPages = posts.map((p) => ({
     url: absoluteUrl(p.href), lastModified: new Date(p.updated_at || p.published_at), changeFrequency: "monthly", priority: 0.6,
   }));
-  return [...staticPages, ...categoryPages, ...servicePages, ...postPages];
+  const customPages = custom.map((p) => ({
+    url: absoluteUrl(p.href), lastModified: p.updated_at ? new Date(p.updated_at) : now, changeFrequency: "monthly", priority: 0.6,
+  }));
+  return [...staticPages, ...customPages, ...categoryPages, ...servicePages, ...postPages];
 }

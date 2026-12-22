@@ -2,6 +2,7 @@ import { DirtyNote, FormSubmit } from "./ActionForm";
 import ImageField from "./ImageField";
 import SeoFields from "./SeoFields";
 import AIcon from "./AIcon";
+import MenuBox from "./MenuBox";
 import { fmtDateTime } from "@backend/lib/format";
 
 /** Read-only view shown to roles that may only edit SEO fields. */
@@ -34,7 +35,7 @@ function PublishBox({ title, isNew, updatedAt, viewUrl, children, saveLabel }) {
 }
 
 /** Service editor: content on the left, publishing, image and SEO on the right. */
-export function ServiceFields({ service = {}, categories, canEdit = true }) {
+export function ServiceFields({ service = {}, categories, canEdit = true, menu = null }) {
   const cat = categories.find((c) => c.id === service.category_id);
   const viewUrl = cat && service.slug ? `/services/${cat.slug}/${service.slug}` : null;
   const isNew = !service.id;
@@ -95,6 +96,8 @@ export function ServiceFields({ service = {}, categories, canEdit = true }) {
             <p className="a-small">Status: <strong>{service.is_published ? "Published" : "Hidden"}</strong></p>
           )}
         </PublishBox>
+
+        {canEdit && menu && <MenuBox state={menu.state} defaultLabel={service.title} isNew={isNew} />}
 
         {canEdit && (
           <div className="a-card">

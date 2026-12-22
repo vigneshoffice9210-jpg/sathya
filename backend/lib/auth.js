@@ -3,7 +3,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
-import { query, queryOne } from "./db";
+import { DatabaseUnavailableError, dbProblem, query, queryOne } from "./db";
 import { can } from "./permissions";
 
 export const SESSION_COOKIE = "sathya_admin";
@@ -86,7 +86,8 @@ export async function createSession(adminId, { ip, userAgent }) {
 export async function destroySession() {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
-  if (token) await query("DELETE FROM admin_sessions WHERE token_hash = ?", [sha256(token)]);
+  // Remove the cookie even if the database is unreachable (the stored session then simply expires)
+  if (token) await query("DELETE FROM admin_sessions WHERE token_hash = ?", [sha256(token)]).catch((err) => console.error("[auth] sign-out cleanup failed:", err.code || err.message));
   jar.delete(SESSION_COOKIE);
 }
 
@@ -114,6 +115,9 @@ export const getCurrentAdmin = cache(async () => {
     return { ...admin, sessionId: session_id };
   } catch (err) {
     console.error("[auth] session lookup failed:", err.code || err.message);
+    // A database outage is not the same as being signed out: say so instead of showing "session expired"
+    const kind = dbProblem(err);
+    if (kind) throw new DatabaseUnavailableError(kind, err);
     return null;
   }
 });
@@ -123,7 +127,13 @@ export const getCurrentAdmin = cache(async () => {
  * Redirects to the login page when signed out. `perm` (see lib/permissions.js) restricts by role.
  */
 export async function requireAdmin({ perm } = {}) {
-  const admin = await getCurrentAdmin();
+  let admin;
+  try {
+    admin = await getCurrentAdmin();
+  } catch (err) {
+    if (err instanceof DatabaseUnavailableError) redirect(`/admin/login?db=${err.kind}`);
+    throw err;
+  }
   if (!admin) {
     // A cookie without a valid session means it timed out, was signed out elsewhere or the account was disabled
     const hadSession = (await cookies()).has(SESSION_COOKIE);

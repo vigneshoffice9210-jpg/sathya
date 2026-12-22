@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import ActionForm, { DirtyNote, FormSubmit } from "@/components/admin/ActionForm";
 import AIcon from "@/components/admin/AIcon";
+import MenuBox from "@/components/admin/MenuBox";
 import RevisionHistory from "@/components/admin/RevisionHistory";
 import SeoFields from "@/components/admin/SeoFields";
 import { savePageAction } from "@backend/actions/content-actions";
@@ -10,6 +11,7 @@ import { can } from "@backend/lib/permissions";
 import { queryOne } from "@backend/lib/db";
 import { DEFAULT_PAGES } from "@backend/lib/defaults";
 import { fmtDateTime } from "@backend/lib/format";
+import { mainMenuState } from "@backend/lib/menus";
 
 export const metadata = { title: "Edit page" };
 
@@ -29,6 +31,7 @@ export default async function EditPage({ params, searchParams }) {
   const page = { ...def, ...Object.fromEntries(Object.entries(row).filter(([, v]) => v != null && v !== "")) };
   const canEdit = can(admin, "content");
   const fields = def.fields || ["eyebrow", "title", "lead"];
+  const menuState = can(admin, "menus") ? await mainMenuState(def.path) : undefined;
 
   return (
     <>
@@ -75,6 +78,7 @@ export default async function EditPage({ params, searchParams }) {
               <dt>Page</dt><dd><a href={def.path} target="_blank" rel="noopener">View on website ↗</a></dd>
             </dl>
           </div>
+          {menuState !== undefined && <MenuBox state={menuState} defaultLabel={def.label} />}
           <div className="a-card a-tip">
             <h3>Tip</h3>
             <p className="a-small">Leave a field empty to go back to the original text. Every save is kept in the version history below.</p>
