@@ -1,5 +1,5 @@
 import ActionForm from "@/components/admin/ActionForm";
-import ImageField from "@/components/admin/ImageField";
+import BrandFields from "@/components/admin/BrandFields";
 import Link from "next/link";
 import RevisionHistory from "@/components/admin/RevisionHistory";
 import Tabs from "@/components/admin/Tabs";
@@ -33,7 +33,7 @@ const Switch = ({ name, label, s, hint }) => (
 );
 
 const TABS = [
-  { id: "general", label: "General & logo", icon: "globe" },
+  { id: "general", label: "Logo & colours", icon: "globe" },
   { id: "contact", label: "Contact details", icon: "phone" },
   { id: "header", label: "Header & menu", icon: "menu" },
   { id: "footer", label: "Footer", icon: "layout" },
@@ -79,16 +79,12 @@ export default async function SettingsPage({ searchParams }) {
               <Field s={s} name="site_name" label="Website name" maxLength={80} hint="Used in the browser tab, footer and search results." />
               <Field s={s} name="tagline" label="Tagline" maxLength={120} hint="A short line describing what you do." />
             </div>
-            <div className="a-form__row">
-              <ImageField name="logo_url" fileName="logo_file" label="Logo" value={s.logo_url} previewClass="a-imgfield__preview--logo"
-                hint="A PNG with a transparent background works best (about 360 × 100 px, up to 2 MB)." />
-              <div>
-                <Field s={s} name="logo_alt" label="Logo description (alt text)" maxLength={120} hint="Read out by screen readers and used by Google, e.g. your company name." />
-                <label className="a-check">
-                  <input type="checkbox" name="logo_reset" /> Go back to the original logo
-                </label>
-              </div>
+            <div className="a-field">
+              <label htmlFor="about_text">About text</label>
+              <textarea id="about_text" name="about_text" rows={3} maxLength={800} defaultValue={s.about_text} />
+              <small className="a-hint">The "About" section on the home and About pages. <code>{"{site}"}</code> is replaced with the website name.</small>
             </div>
+            <BrandFields s={s} />
           </div>
 
           {/* Contact */}

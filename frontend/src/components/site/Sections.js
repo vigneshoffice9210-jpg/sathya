@@ -24,6 +24,9 @@ export function SectionHead({ eyebrow, title, lead, as: H = "h2" }) {
   );
 }
 
+/** {site} in an editable text → the website name */
+const fill = (text, settings) => String(text || "").replaceAll("{site}", settings.site_name);
+
 export function AboutBlock({ settings, more = true, preload = false }) {
   return (
     <div className="container about__grid">
@@ -40,13 +43,9 @@ export function AboutBlock({ settings, more = true, preload = false }) {
         </div>
       </div>
       <div className="about__content">
-        <span className="eyebrow reveal">About Sathya Infosystems</span>
+        <span className="eyebrow reveal">About {settings.site_name}</span>
         <h2 className="section__title reveal" data-delay="100">Your technology partner from idea to launch and beyond</h2>
-        <p className="reveal" data-delay="150">
-          Sathya Infosystems is a full-service IT company specialising in web development, mobile application
-          development and internet marketing. We combine clean design, solid engineering and data-driven marketing to
-          help startups, small businesses and enterprises succeed online.
-        </p>
+        <p className="reveal" data-delay="150">{fill(settings.about_text, settings)}</p>
         <ul className="checklist reveal" data-delay="200">
           <li>Custom solutions built around your business goals</li>
           <li>Responsive, fast and SEO-ready by default</li>

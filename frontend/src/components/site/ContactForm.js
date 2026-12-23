@@ -10,7 +10,7 @@ const DRAFT_KEY = "sathya-contact-draft";
 const DRAFT_FIELDS = ["name", "email", "phone", "service", "budget", "message"];
 const EMPTY = { name: "", email: "", phone: "", service: "", budget: "", message: "", consent: false, website: "" };
 
-export default function ContactForm({ serviceGroups, budgets, initialService = "" }) {
+export default function ContactForm({ siteName = "us", serviceGroups, budgets, initialService = "" }) {
   const formToken = useFormToken();
   const [values, setValues] = useState({ ...EMPTY, service: initialService });
   const [errors, setErrors] = useState({});
@@ -174,7 +174,7 @@ export default function ContactForm({ serviceGroups, budgets, initialService = "
       <div className={`field field--check${errors.consent ? " invalid" : ""}`}>
         <label className="check">
           <input type="checkbox" id="consent" name="consent" checked={values.consent} onChange={onChange} {...a11y("consent")} />
-          <span>I agree to be contacted by Sathya Infosystems about my enquiry.</span>
+          <span>I agree to be contacted by {siteName} about my enquiry.</span>
         </label>
         <span className="field__error" id="consent-error" aria-live="polite">{errors.consent}</span>
       </div>

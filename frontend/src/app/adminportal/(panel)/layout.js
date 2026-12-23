@@ -1,6 +1,7 @@
 import Link from "next/link";
 import AdminNav from "@/components/admin/AdminNav";
 import AIcon from "@/components/admin/AIcon";
+import { SiteNameProvider } from "@/components/admin/SiteName";
 import { logoutAction } from "@backend/actions/admin-actions";
 import { requireAdmin } from "@backend/lib/auth";
 import { queryOne } from "@backend/lib/db";
@@ -99,7 +100,7 @@ export default async function PanelLayout({ children }) {
             </form>
           </div>
         </header>
-        <main className="a-content">{children}</main>
+        <main className="a-content"><SiteNameProvider name={settings.site_name}>{children}</SiteNameProvider></main>
       </div>
     </div>
   );

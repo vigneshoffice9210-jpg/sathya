@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import QRCode from "qrcode";
@@ -23,10 +22,11 @@ export default async function VerifyPage({ searchParams }) {
   const admin = done ? null : await readPending();
   if (!done && !admin) redirect("/adminportal?expired2fa=1");
 
+  const brand = await getSettings();
   let setup = null;
   if (admin && !hasTwoFactor(admin)) {
     const secret = await pendingSecret(admin);
-    const issuer = ((await getSettings()).site_name || "Sathya Infosystems").replace(/:/g, "");
+    const issuer = (brand.site_name || "Website").replace(/:/g, "");
     const url = otpauthUrl(secret, admin.email, `${issuer} admin`);
     const svg = await QRCode.toString(url, { type: "svg", margin: 1, width: 200, errorCorrectionLevel: "M" });
     setup = { svg, secret: secret.replace(/(.{4})/g, "$1 ").trim() };
@@ -36,7 +36,8 @@ export default async function VerifyPage({ searchParams }) {
     <div className="a-login">
       <div className={`a-login__card${setup || done ? " a-login__card--wide" : ""}`}>
         <span className="a-login__logo">
-          <Image src="/logo.png" alt="Sathya Infosystems" width={190} height={54} preload />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={brand.logo_url} alt={brand.logo_alt || brand.site_name} width={190} height={54} style={{ width: "auto", maxWidth: 190, maxHeight: 54 }} />
         </span>
         {done ? (
           <h1>Two-step sign-in is on</h1>

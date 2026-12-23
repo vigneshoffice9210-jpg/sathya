@@ -23,7 +23,7 @@ export default async function SiteLayout({ children }) {
 
   return (
     <>
-      <Preloader />
+      <Preloader logo={settings.logo_url} />
       <Effects />
       <Header
         menu={settings.menus.header}

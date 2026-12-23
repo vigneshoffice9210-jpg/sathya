@@ -4,14 +4,15 @@ import { useState } from "react";
 /** Recovery codes, shown once: copy or download them. */
 export default function RecoveryCodes({ codes }) {
   const [copied, setCopied] = useState(false);
-  const text = `Sathya Infosystems admin – recovery codes\nEach code works once, if you lose your phone.\n\n${codes.join("\n")}\n`;
+  // Built on click (not render): the page is also rendered on the server, where there is no location
+  const text = () => `Admin recovery codes for ${location.host}\nEach code works once, if you lose your phone.\n\n${codes.join("\n")}\n`;
   const copy = async () => {
-    try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {}
+    try { await navigator.clipboard.writeText(text()); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {}
   };
   const download = () => {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
-    a.download = "sathya-admin-recovery-codes.txt";
+    a.href = URL.createObjectURL(new Blob([text()], { type: "text/plain" }));
+    a.download = "admin-recovery-codes.txt";
     a.click();
     URL.revokeObjectURL(a.href);
   };

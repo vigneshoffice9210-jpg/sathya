@@ -67,7 +67,7 @@ export default async function AboutPage() {
           </div>
           <div className="about__media reveal" style={{ padding: 0 }}>
             <div className="about__img about__img--main">
-              <Image src={IMAGES.team} alt="Sathya Infosystems team in a planning meeting" fill sizes="(max-width: 1080px) 100vw, 560px" />
+              <Image src={IMAGES.team} alt={`${settings.site_name} team in a planning meeting`} fill sizes="(max-width: 1080px) 100vw, 560px" />
             </div>
           </div>
         </div>

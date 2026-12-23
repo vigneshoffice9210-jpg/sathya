@@ -77,7 +77,7 @@ export default function ServiceTabs({ categories }) {
             <h3>{cat.name}</h3>
             <p>{cat.description}</p>
             <p style={{ marginTop: 16 }}>
-              <Link href={cat.href} className="link-arrow" style={{ color: "#9fd0f7" }}>
+              <Link href={cat.href} className="link-arrow" style={{ color: "var(--soft)" }}>
                 View all {cat.name.toLowerCase()} services <Icon name="arrow" size={16} />
               </Link>
             </p>

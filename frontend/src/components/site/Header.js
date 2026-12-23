@@ -7,7 +7,7 @@ import { NAV } from "@backend/lib/nav";
 /**
  * Site header. Menu, button and logo come from Admin → Site settings (passed in by the site layout).
  */
-export default function Header({ menu = NAV, cta = { show: true, label: "Get a Free Quote", href: "/contact" }, logo = { src: "/logo.png", alt: "Sathya Infosystems" } }) {
+export default function Header({ menu = NAV, cta = { show: true, label: "Get a Free Quote", href: "/contact" }, logo = { src: "/logo.png", alt: "Logo" } }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);

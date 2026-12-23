@@ -68,7 +68,7 @@ export default async function BlogPost({ params }) {
         <div className="container article">
           <article className="article__main">
             <p className="article__meta">
-              <span>By <strong>{post.author}</strong></span>
+              <span>By <strong>{post.author || `${settings.site_name} team`}</strong></span>
               <span aria-hidden="true">·</span>
               <time dateTime={new Date(post.published_at).toISOString()}>{fmtDate(post.published_at)}</time>
               <span aria-hidden="true">·</span>
@@ -152,7 +152,7 @@ export default async function BlogPost({ params }) {
           datePublished: new Date(post.published_at).toISOString(),
           dateModified: new Date(post.updated_at || post.published_at).toISOString(),
           author: { "@type": "Organization", name: settings.site_name },
-          publisher: { "@type": "Organization", name: settings.site_name, logo: { "@type": "ImageObject", url: absoluteUrl("/logo.png") } },
+          publisher: { "@type": "Organization", name: settings.site_name, logo: { "@type": "ImageObject", url: /^https?:/.test(settings.logo_url) ? settings.logo_url : absoluteUrl(settings.logo_url) } },
           mainEntityOfPage: absoluteUrl(post.href),
           articleSection: post.category,
           keywords: post.tagList.join(", ") || undefined,

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useSiteName } from "./SiteName";
 
 const TITLE_IDEAL = [30, 60];
 const DESC_IDEAL = [120, 160];
@@ -19,7 +20,9 @@ function Counter({ value, ideal: [min, max], hard }) {
  * Meta title + description with live character counters and a Google search-result preview.
  * fallbackTitle / fallbackDescription: what's used when the fields are left empty.
  */
-export default function SeoFields({ title = "", description = "", fallbackTitle = "", fallbackDescription = "", path = "/", siteName = "Sathya Infosystems", legend = "Search engine (SEO)" }) {
+export default function SeoFields({ title = "", description = "", fallbackTitle = "", fallbackDescription = "", path = "/", siteName: siteNameProp, legend = "Search engine (SEO)" }) {
+  const contextName = useSiteName();
+  const siteName = siteNameProp || contextName;
   const [t, setT] = useState(title || "");
   const [d, setD] = useState(description || "");
   const shownTitle = t || fallbackTitle;

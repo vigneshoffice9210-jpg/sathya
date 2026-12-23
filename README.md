@@ -18,7 +18,7 @@ Next.js 16 (React 19) website with a MySQL database and a built-in admin panel.
   - **Activity log:** who did what and when (sign-ins, edits, restores, deletions), filterable by person, action, area and date.
   - **Website chat:** a chat button at the bottom right of every public page. An assistant answers common questions instantly (services, prices, timelines, contact details); visitors then leave their name and email to talk to the team. Replies are sent from **Website chat** in the admin, with unread badges and a sound alert. Chats can be closed, reopened, saved as an enquiry or deleted. Visitors see "team online" while an Administrator or Editor has the admin open. Chat emails are set up under **Site settings → Email** (see below).
   - **Team chat:** internal team channel plus private one-to-one messages between admin users.
-  - **Site settings** (tabs): email/SMTP for notifications, site name and logo upload, contact details, header menu and button, footer text/menus/toggles, social links, statistics and live chat (on/off, title, welcome and away messages).
+  - **Site settings** (tabs): email/SMTP for notifications, site name, logo, browser-tab icon and **brand colours** (picked from the logo automatically), contact details, header menu and button, footer text/menus/toggles, social links, statistics and live chat (on/off, title, welcome and away messages).
   - **Forms:** build any number of forms (quote, callback, careers, feedback…) without code, each with its own page and embeddable in blog posts, fully validated in the browser and on the server (see below).
   - Enquiries (follow-up status and notes), subscribers (CSV export), user management, and your own profile/password.
 - **SEO:**
@@ -26,6 +26,28 @@ Next.js 16 (React 19) website with a MySQL database and a built-in admin panel.
   - Open Graph tags for social media previews.
   - Structured data for Google: Organization, Service, BreadcrumbList, FAQPage and ItemList.
   - `sitemap.xml` (it includes every service) and `robots.txt` (it blocks `/adminportal`).
+
+## Same website for another company (white-label)
+
+Nothing about the company is fixed in the code: the name, tagline, logo, browser-tab icon, colours, contact details, menus, about text and every page's content come from the admin panel. To run the same website for another company, give it **its own copy and its own database**:
+
+1. **Copy the code** to a new folder (or a new repository). Do not copy `backend/.env`, `backend/storage/` or `frontend/.next/`.
+2. **New settings:** `cp backend/.env.example backend/.env`. Set `DB_NAME` to a new database name (e.g. `acme_website`), `SITE_URL` to the new domain, and `APP_SECRET` to a new random value (or leave it empty: a new `backend/storage/secret.key` is made on first run). Never share the secret between companies.
+3. **New database and first admin:**
+   ```bash
+   cd backend
+   npm install
+   npm run db:setup
+   npm run create-admin -- --name "Their Name" --email admin@acme.com --password "a-strong-password1"
+   ```
+   Use `db:setup`, not `sathya_infosystems_dump.sql`: the dump is this company's data (enquiries, users, chats).
+4. **Start it** (`cd ../frontend && npm install && npm run dev`, or a production build), sign in at `/adminportal` and set up two-step sign-in.
+5. **Admin → Site settings → Logo & colours:** upload the new logo. The **brand colours are picked from the logo automatically** and the preview shows the result; change them by hand if needed, then **Save**. Buttons, links, the dark hero and footer, highlights, the chat button and the admin panel all switch to the new colours. Also set the website name, tagline, about text and browser-tab icon.
+6. **Edit the content:** contact details, social links and statistics (Site settings), the service categories and services, pages, blog posts and menus. The database starts with this website's sample content, so change or hide what doesn't fit.
+
+How the colours work: `backend/lib/theme.js` turns the brand colour (and an optional dark colour) into the full palette: shades, tints for dark backgrounds, the hero gradient, and so on. The root layout prints it as CSS variables that override the defaults at the top of `frontend/src/app/globals.css`. A light brand colour (yellow, cyan…) is darkened automatically so white text on buttons stays readable.
+
+Two images in `frontend/public` are only fallbacks: `logo.png` and `icon.png` are used until a logo and icon are uploaded (and when "Go back to the original logo" is ticked). Replace them in the copy if you like.
 
 ## Requirements
 
@@ -45,7 +67,7 @@ npm run create-admin -- --name "Your Name" --email you@company.com --password "a
 # 2. Frontend: the website and admin panel
 cd ../frontend
 npm install
-npm run dev                        # http://localhost:3000   admin: http://localhost:3000/admin
+npm run dev                        # http://localhost:3000   admin: http://localhost:3000/adminportal
 ```
 
 Only the frontend is started. It runs the backend code (database, sign-in, email, chat and admin actions) inside the same Next.js server and reads its settings from `backend/.env`. Run the database commands (`db:*`, `create-admin`) from `backend/`.

@@ -1,14 +1,18 @@
 "use client";
 import { useEffect, useRef } from "react";
 
-/** Interactive particle network behind the home hero. Pauses off-screen; disabled for reduced motion. */
-export default function HeroCanvas({ rgb = "10,111,194" }) {
+/**
+ * Interactive particle network behind the home hero. Pauses off-screen; disabled for reduced motion.
+ * Colour: the rgb prop, else the theme's --soft-rgb (a light tint of the brand colour).
+ */
+export default function HeroCanvas({ rgb: rgbProp }) {
   const ref = useRef(null);
 
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const ctx = canvas.getContext("2d");
+    const rgb = rgbProp || getComputedStyle(document.documentElement).getPropertyValue("--soft-rgb").trim() || "159,208,247";
     const hero = canvas.parentElement;
     let w = 0, h = 0, particles = [], running = true, raf = 0, resizeTimer;
     const mouse = { x: -9999, y: -9999 };
@@ -71,7 +75,7 @@ export default function HeroCanvas({ rgb = "10,111,194" }) {
       hero.removeEventListener("mouseleave", onLeave);
       window.removeEventListener("resize", onResize);
     };
-  }, [rgb]);
+  }, [rgbProp]);
 
   return <canvas ref={ref} className="hero__canvas" aria-hidden="true" />;
 }

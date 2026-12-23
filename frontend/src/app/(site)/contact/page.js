@@ -61,7 +61,7 @@ export default async function ContactPage({ searchParams }) {
               services, or see <Link href="/process">how we work</Link>.
             </div>
           </div>
-          <ContactForm serviceGroups={groups} budgets={BUDGET_OPTIONS} initialService={valid} />
+          <ContactForm siteName={settings.site_name} serviceGroups={groups} budgets={BUDGET_OPTIONS} initialService={valid} />
         </div>
       </section>
     </>

@@ -24,7 +24,7 @@ export default async function HomePage() {
   return (
     <>
       <section className="hero hero--dark" data-dark-hero="">
-        <HeroCanvas rgb="159,208,247" />
+        <HeroCanvas />
         <div className="hero__grid" aria-hidden="true" />
         <div className="hero__glow hero__glow--1" aria-hidden="true" />
         <div className="hero__glow hero__glow--2" aria-hidden="true" />
@@ -55,7 +55,7 @@ export default async function HomePage() {
               <Link key={c.slug} href={c.href} className={`hero__shot hero__shot--${i + 1}`}>
                 <SiteImage
                   src={c.image_url || DEFAULT_CATEGORIES[i]?.image_url}
-                  alt={`${c.name} services by Sathya Infosystems`}
+                  alt={`${c.name} services by ${settings.site_name}`}
                   fill
                   sizes={i === 0 ? "(max-width: 760px) 92vw, (max-width: 1080px) 60vw, 380px" : "(max-width: 760px) 46vw, (max-width: 1080px) 40vw, 300px"}
                   {...(i === 0 ? { preload: true } : {})}

@@ -150,7 +150,7 @@ export async function pageMetadata(key, extra = {}) {
 const toTags = (t) => String(t || "").split(",").map((s) => s.trim()).filter(Boolean);
 
 function shapePost(p) {
-  return { ...p, href: `/blog/${p.slug}`, tagList: toTags(p.tags), author: p.author_name || "Sathya Infosystems Team" };
+  return { ...p, href: `/blog/${p.slug}`, tagList: toTags(p.tags), author: p.author_name || "" /* pages show "<site name> team" */ };
 }
 
 const fallbackPosts = () =>

@@ -135,7 +135,7 @@ export default async function ServicePage({ params }) {
           description: service.summary,
           url: absoluteUrl(service.href),
           ...(image ? { image } : {}),
-          provider: { "@type": "Organization", name: "Sathya Infosystems", url: absoluteUrl("/") },
+          provider: { "@type": "Organization", name: settings.site_name, url: absoluteUrl("/") },
           areaServed: "IN",
         }}
       />

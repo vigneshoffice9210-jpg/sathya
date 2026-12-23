@@ -13,6 +13,12 @@ export const DEFAULT_SETTINGS = {
   tagline: "Web Development, Mobile Apps & Digital Marketing",
   logo_url: "/logo.png",
   logo_alt: "Sathya Infosystems",
+  favicon_url: "/icon.png",
+  // Brand colours (Admin → Site settings → General & logo). Empty dark = worked out from the brand colour.
+  theme_brand: "#0a6fc2",
+  theme_dark: "#05213f",
+  about_text:
+    "{site} is a full-service IT company specialising in web development, mobile application development and internet marketing. We combine clean design, solid engineering and data-driven marketing to help startups, small businesses and enterprises succeed online.",
   // Contact
   phone: "+91 00000 00000",
   email: "info@example.com",

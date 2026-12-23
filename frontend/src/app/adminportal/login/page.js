@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import LoginForm from "@/components/admin/LoginForm";
 import { getCurrentAdmin } from "@backend/lib/auth";
+import { getSettings } from "@backend/lib/data";
 import { safeNext } from "@backend/lib/format";
 import { DatabaseUnavailableError, DB_MESSAGES, dbProblem, query } from "@backend/lib/db";
 
@@ -26,12 +26,14 @@ export default async function LoginPage({ searchParams }) {
     }
   }
   const dbMessage = dbIssue ? DB_MESSAGES[dbIssue] : null;
+  const brand = await getSettings(); // falls back to the defaults when the database is down
 
   return (
     <div className="a-login">
       <div className="a-login__card">
         <Link href="/" className="a-login__logo" aria-label="Back to website">
-          <Image src="/logo.png" alt="Sathya Infosystems" width={190} height={54} preload />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={brand.logo_url} alt={brand.logo_alt || brand.site_name} width={190} height={54} style={{ width: "auto", maxWidth: 190, maxHeight: 54 }} />
         </Link>
         <h1>Sign in to the admin panel</h1>
         <p className="a-muted">Manage enquiries, services, subscribers and site settings.</p>

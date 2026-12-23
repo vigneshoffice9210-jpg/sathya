@@ -7,6 +7,7 @@ import { requireAdmin } from "../lib/auth";
 import { logActivity } from "../lib/activity";
 import { checked, isImageUrl, str } from "../lib/form";
 import { DEFAULT_SETTINGS } from "../lib/defaults";
+import { normalizeHex } from "../lib/theme";
 import { isSafeHref, MENU_KEYS, SETTING_KEYS } from "../lib/format";
 import { EMAIL_RE } from "../lib/validation";
 import { hasFile, saveImageUpload } from "../lib/uploads";
@@ -20,7 +21,7 @@ const TOGGLES = [
   "form_notify", "form_autoreply", "newsletter_notify", "newsletter_welcome",
 ];
 const SMTP_SECURITY = ["starttls", "ssl", "none"];
-const LONG = { footer_about: 600, address: 300, chat_welcome: 400, chat_offline: 400, form_autoreply_message: 3000, form_autoreply_subject: 200 };
+const LONG = { footer_about: 600, about_text: 800, address: 300, chat_welcome: 400, chat_offline: 400, form_autoreply_message: 3000, form_autoreply_subject: 200 };
 async function loadSettings() {
   // Only this form's keys (Google / tracking settings are saved on their own page)
   const rows = await query("SELECT setting_key, setting_value FROM settings WHERE setting_key IN (?)", [SETTING_KEYS]);
@@ -53,6 +54,24 @@ export async function saveSettingsAction(_prev, fd) {
   }
   if (!values.logo_url) values.logo_url = DEFAULT_SETTINGS.logo_url;
   if (!isImageUrl(values.logo_url)) errors.push("Logo link must start with https:// or /");
+
+  // Favicon: uploaded file > typed link
+  const iconFile = fd.get("favicon_file");
+  if (hasFile(iconFile)) {
+    const up = await saveImageUpload(iconFile);
+    if (up.error) errors.push(`Browser tab icon: ${up.error}`);
+    else values.favicon_url = up.url;
+  }
+  if (!values.favicon_url) values.favicon_url = DEFAULT_SETTINGS.favicon_url;
+  if (!isImageUrl(values.favicon_url)) errors.push("Browser tab icon link must start with https:// or /");
+
+  // Brand colours: #rrggbb; an empty dark colour is worked out from the brand colour
+  values.theme_brand = normalizeHex(values.theme_brand) || (values.theme_brand ? "" : DEFAULT_SETTINGS.theme_brand);
+  if (!values.theme_brand) errors.push("Brand colour must be a colour code like #0a6fc2.");
+  if (values.theme_dark) {
+    values.theme_dark = normalizeHex(values.theme_dark);
+    if (!values.theme_dark) errors.push("Dark colour must be a colour code like #05213f, or empty.");
+  }
 
   if (values.site_name.length < 2) errors.push("Enter the website name.");
   if (!values.phone) errors.push("Phone is required.");

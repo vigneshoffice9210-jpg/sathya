@@ -5,8 +5,9 @@ import AIcon from "./AIcon";
 /**
  * Image picker: upload a file from the computer OR paste an image link, with a live preview.
  * The server action uses the uploaded file when one is chosen, otherwise the link.
+ * onPreview(src, isNewFile): optional, called when the shown image changes (e.g. to read the logo's colours).
  */
-export default function ImageField({ name, fileName, label = "Image", value = "", hint, placeholder = "https://…", previewClass = "" }) {
+export default function ImageField({ name, fileName, label = "Image", value = "", hint, placeholder = "https://…", previewClass = "", onPreview }) {
   const [url, setUrl] = useState(value || "");
   const [preview, setPreview] = useState(value || "");
   const [fileLabel, setFileLabel] = useState("");
@@ -25,7 +26,9 @@ export default function ImageField({ name, fileName, label = "Image", value = ""
       return;
     }
     setFileLabel(f.name);
-    setPreview(URL.createObjectURL(f));
+    const src = URL.createObjectURL(f);
+    setPreview(src);
+    onPreview?.(src, true);
   };
   const clearFile = () => {
     if (fileRef.current) fileRef.current.value = "";

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 
 /** Brief branded intro on the first full page load only (not on client-side navigation). */
-export default function Preloader() {
+export default function Preloader({ logo = "/logo.png" }) {
   const [done, setDone] = useState(false);
   useEffect(() => {
     const finish = () => setTimeout(() => setDone(true), 350);
@@ -16,7 +16,7 @@ export default function Preloader() {
     <div className={`preloader${done ? " done" : ""}`} aria-hidden="true">
       <div className="preloader__inner">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.png" alt="" className="preloader__logo" width="220" height="62" />
+        <img src={logo} alt="" className="preloader__logo" width="220" height="62" />
         <div className="preloader__bar"><span /></div>
       </div>
     </div>
