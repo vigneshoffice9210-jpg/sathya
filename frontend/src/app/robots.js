@@ -2,7 +2,8 @@ import { absoluteUrl } from "@backend/lib/site";
 
 export default function robots() {
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: ["/admin"] }],
+    // The admin address is deliberately not listed here (robots.txt is public); admin pages send X-Robots-Tag: noindex
+    rules: [{ userAgent: "*", allow: "/" }],
     sitemap: absoluteUrl("/sitemap.xml"),
   };
 }

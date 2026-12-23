@@ -32,7 +32,7 @@ export const STATUS_LABELS = { new: "New", in_progress: "In progress", closed: "
 
 /** Only allow redirects to local admin paths (prevents open redirects via ?next=). */
 export function safeNext(next) {
-  return typeof next === "string" && next.startsWith("/admin") && !next.startsWith("//") ? next : "/admin";
+  return typeof next === "string" && /^\/adminportal(?:[/?#]|$)/.test(next) ? next : "/adminportal";
 }
 
 export const SETTING_KEYS = Object.keys(DEFAULT_SETTINGS);

@@ -5,7 +5,7 @@ import { useEffect } from "react";
 export default function LogsSeen({ lastId }) {
   useEffect(() => {
     if (!lastId) return;
-    document.cookie = `logs_seen=${lastId}; path=/admin; max-age=${60 * 60 * 24 * 90}; samesite=lax`;
+    document.cookie = `logs_seen=${lastId}; path=/adminportal; max-age=${60 * 60 * 24 * 90}; samesite=lax`;
     window.dispatchEvent(new CustomEvent("admin:errors-seen"));
   }, [lastId]);
   return null;

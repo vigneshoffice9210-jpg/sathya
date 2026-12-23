@@ -26,6 +26,11 @@ export async function setChatCookie(token) {
   });
 }
 
+/** This browser stops being linked to its chat (after it has ended, when the visitor starts a new one). */
+export async function clearChatCookie() {
+  (await cookies()).delete(CHAT_COOKIE);
+}
+
 /** The chat that belongs to this browser, or null. */
 export async function getVisitorChat() {
   const token = (await cookies()).get(CHAT_COOKIE)?.value;
@@ -63,8 +68,13 @@ export async function addLiveMessage(chatId, sender, body, adminId = null) {
   return res.insertId;
 }
 
-/** Marks the admin as active (shown to visitors as "team online"). Never throws. */
+const lastTouch = new Map(); // admin id → when this server process last wrote it
+
+/** Marks the admin as active (shown to visitors as "team online"). Never throws. Written at most every 20 seconds per admin. */
 export async function touchPresence(adminId) {
+  const now = Date.now();
+  if (now - (lastTouch.get(adminId) || 0) < 20_000) return;
+  lastTouch.set(adminId, now);
   try {
     await query(
       "INSERT INTO admin_presence (admin_id, last_seen_at) VALUES (?, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE last_seen_at = UTC_TIMESTAMP()",
@@ -107,9 +117,9 @@ export async function listLiveChats(status = "open", search = "") {
   const rows = await query(
     `SELECT c.id, c.visitor_name, c.visitor_email, c.status, c.page_url, c.created_at, c.last_message_at, c.enquiry_id,
             (SELECT COUNT(*) FROM live_chat_messages m WHERE m.chat_id = c.id AND m.sender = 'visitor' AND m.id > c.admin_last_read_id) AS unread,
-            (SELECT m.body FROM live_chat_messages m WHERE m.chat_id = c.id ORDER BY m.id DESC LIMIT 1) AS last_body,
-            (SELECT m.sender FROM live_chat_messages m WHERE m.chat_id = c.id ORDER BY m.id DESC LIMIT 1) AS last_sender
+            lm.body AS last_body, lm.sender AS last_sender
        FROM live_chats c
+       LEFT JOIN live_chat_messages lm ON lm.id = (SELECT MAX(m.id) FROM live_chat_messages m WHERE m.chat_id = c.id)
       WHERE c.status = ? ${search ? "AND (c.visitor_name LIKE ? OR c.visitor_email LIKE ?)" : ""}
       ORDER BY c.last_message_at DESC LIMIT 100`,
     search ? [status, like, like] : [status]

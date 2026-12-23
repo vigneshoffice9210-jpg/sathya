@@ -234,7 +234,8 @@ export function validateField(f, value) {
   const label = f.label.replace(/[.:?*\s]+$/, "");
   if (f.type === "checkbox") return f.required && !value ? "Please tick this box to continue." : "";
   if (f.type === "checkboxes") {
-    const picked = Array.isArray(value) ? value : [];
+    // Each choice counts once, so sending one option three times can't meet "choose at least 3"
+    const picked = Array.isArray(value) ? [...new Set(value)] : [];
     if (picked.some((v) => !f.options.includes(v))) return "Please choose from the options shown.";
     if (f.required && picked.length === 0) return "Please choose at least one option.";
     if (picked.length && f.minLength !== "" && f.minLength != null && picked.length < Number(f.minLength)) return `Please choose at least ${f.minLength}.`;
@@ -261,15 +262,18 @@ export function validateField(f, value) {
       if (v.length > 300 || !/^https?:\/\/[^\s/$.?#][^\s]*\.[^\s]{2,}$/i.test(v)) return "Enter a full link starting with https://";
       return "";
     case "number": {
-      if (!/^-?\d+(\.\d+)?$/.test(v)) return "Enter a number.";
+      if (v.length > 20 || !/^-?\d+(\.\d+)?$/.test(v)) return "Enter a number.";
       const n = Number(v);
+      if (!Number.isFinite(n)) return "Enter a number.";
       if (f.integer && !Number.isInteger(n)) return "Enter a whole number.";
       if (f.min !== "" && f.min != null && n < Number(f.min)) return `Enter ${f.min} or more.`;
       if (f.max !== "" && f.max != null && n > Number(f.max)) return `Enter ${f.max} or less.`;
       return "";
     }
     case "date": {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(new Date(`${v}T00:00:00Z`).getTime())) return "Choose a valid date.";
+      // Round-trip check: JavaScript quietly turns 2026-02-31 into 3 March, so compare the result with the input
+      const parsed = /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T00:00:00Z`) : null;
+      if (!parsed || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== v) return "Choose a valid date.";
       const y = Number(v.slice(0, 4));
       if (y < 1900 || y > 2100) return "Choose a valid date.";
       if (f.dateRule === "future" && v < todayIso()) return "Choose today or a later date.";
@@ -297,7 +301,7 @@ export function validateField(f, value) {
 export function readValues(fields, get, getAll) {
   const values = {};
   for (const f of fields.filter(isInput)) {
-    if (f.type === "checkboxes") values[f.key] = getAll(f.key).map((v) => String(v).trim()).filter(Boolean);
+    if (f.type === "checkboxes") values[f.key] = [...new Set(getAll(f.key).map((v) => String(v).trim()).filter(Boolean))].slice(0, 50);
     else if (f.type === "checkbox") values[f.key] = get(f.key) === "on" || get(f.key) === true || get(f.key) === "1";
     else values[f.key] = String(get(f.key) ?? "").trim().slice(0, f.type === "textarea" ? LIMITS.textarea : LIMITS.text);
   }

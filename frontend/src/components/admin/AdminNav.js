@@ -25,11 +25,11 @@ export default function AdminNav({ groups, initialBadges }) {
       if (document.hidden) { t = setTimeout(refresh, 30000); return; }
       let trouble = null;
       try {
-        const res = await fetch("/admin/api/badges", { cache: "no-store" });
+        const res = await fetch("/adminportal/api/badges", { cache: "no-store" });
         if (res.ok) {
           if (!stopped) setBadges(await res.json());
         } else if (res.status === 401) {
-          window.location.assign("/admin/login?expired=1"); // signed out elsewhere or timed out
+          window.location.assign("/adminportal?expired=1"); // signed out elsewhere or timed out
           return;
         } else {
           trouble = (await res.json().catch(() => null))?.error || "The server had a problem. Retrying…";
@@ -60,7 +60,7 @@ export default function AdminNav({ groups, initialBadges }) {
     };
   }, [pathname]);
 
-  const isActive = (href) => (href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(href + "/"));
+  const isActive = (href) => (href === "/adminportal" ? pathname === "/adminportal" : pathname === href || pathname.startsWith(href + "/"));
 
   return (
     <>

@@ -8,6 +8,20 @@ import { DEFAULT_SETTINGS } from "./defaults";
 import { EMAIL_RE } from "./validation";
 import { logEvent } from "./logs";
 import { fillTemplate as fillFormTemplate } from "./form-builder";
+import { allowVisitorEmail, safeDisplayName } from "./guard";
+
+/** Reply-To that can't smuggle in a second address through the display name. */
+const replyAddress = (name, email) => (email ? { name: safeDisplayName(name), address: email } : undefined);
+
+/**
+ * A visitor-typed name, only if it looks like a person's name (letters, spaces, ' and -),
+ * so thank-you emails can't be used to deliver a link or advert to someone else's inbox.
+ */
+export function personName(name) {
+  const n = String(name || "").trim().replace(/\s+/g, " ");
+  return /^[\p{L}][\p{L}\p{M} '’.-]{0,59}$/u.test(n) && !/\.\S/.test(n) ? n : "";
+}
+const firstNameOf = (name) => personName(name).split(" ")[0] || "there";
 
 const SITE_URL = (process.env.SITE_URL || "http://localhost:3000").replace(/\/$/, "");
 const TEAM_EMAIL_EVERY_MINUTES = 10; //    at most one "visitor wrote again" email per chat in this time
@@ -119,7 +133,7 @@ export async function sendEnquiryEmail(enquiry) {
   const res = await sendMail(cfg, {
     kind: "Enquiry notification",
     to,
-    replyTo: `${enquiry.name} <${enquiry.email}>`,
+    replyTo: replyAddress(enquiry.name, enquiry.email),
     subject: `New enquiry: ${enquiry.service} – ${enquiry.name}`,
     text: [
       `Name:    ${enquiry.name}`,
@@ -131,7 +145,7 @@ export async function sendEnquiryEmail(enquiry) {
       "Project details:",
       enquiry.message,
       "",
-      `View in admin: ${SITE_URL}/admin/enquiries/${enquiry.id}`,
+      `View in admin: ${SITE_URL}/adminportal/enquiries/${enquiry.id}`,
       "(Reply to this email to answer the customer directly.)",
     ].join("\n"),
   });
@@ -143,7 +157,7 @@ export async function sendEnquiryAutoReply(enquiry) {
   const s = await loadMailSettings();
   const cfg = mailConfig(s);
   if (!cfg || s.form_autoreply !== "1") return false;
-  const vars = { name: enquiry.name, first_name: enquiry.name.split(/\s+/)[0], service: enquiry.service, site: s.site_name || "our team", phone: s.phone || "", email: s.email || "" };
+  const vars = { name: personName(enquiry.name) || "there", first_name: firstNameOf(enquiry.name), service: enquiry.service, site: s.site_name || "our team", phone: s.phone || "", email: s.email || "" };
   const res = await sendMail(cfg, {
     kind: "Thank-you email",
     to: enquiry.email,
@@ -154,15 +168,16 @@ export async function sendEnquiryAutoReply(enquiry) {
 }
 
 /** New newsletter subscriber → optional team notification and welcome email. */
-export async function sendSubscriberEmails(email) {
+/** welcome: false skips the welcome email (used when the site-wide limit on visitor emails is reached). */
+export async function sendSubscriberEmails(email, { welcome = true } = {}) {
   const s = await loadMailSettings();
   const cfg = mailConfig(s);
   if (!cfg) return;
   const site = s.site_name || "our website";
   if (s.newsletter_notify === "1" && cfg.notify.length) {
-    await sendMail(cfg, { kind: "Subscriber notification", to: cfg.notify, subject: `New newsletter subscriber: ${email}`, text: `${email} subscribed to the newsletter on ${site}.\n\nAll subscribers: ${SITE_URL}/admin/subscribers` });
+    await sendMail(cfg, { kind: "Subscriber notification", to: cfg.notify, subject: `New newsletter subscriber: ${email}`, text: `${email} subscribed to the newsletter on ${site}.\n\nAll subscribers: ${SITE_URL}/adminportal/subscribers` });
   }
-  if (s.newsletter_welcome === "1") {
+  if (welcome && s.newsletter_welcome === "1") {
     await sendMail(cfg, {
       kind: "Welcome email",
       to: email,
@@ -174,7 +189,7 @@ export async function sendSubscriberEmails(email) {
 
 /* ---------------- Website chat ---------------- */
 
-const chatLink = (id) => `${SITE_URL}/admin/live-chat?chat=${id}`;
+const chatLink = (id) => `${SITE_URL}/adminportal/live-chat?chat=${id}`;
 
 /** A visitor started a chat → tell the team. */
 export async function sendLiveChatEmail(chat) {
@@ -184,7 +199,7 @@ export async function sendLiveChatEmail(chat) {
   const res = await sendMail(cfg, {
     kind: "New chat notification",
     to: cfg.notify,
-    replyTo: `${chat.name} <${chat.email}>`,
+    replyTo: replyAddress(chat.name, chat.email),
     subject: `New website chat – ${chat.name}`,
     text: [
       `${chat.name} started a chat on the website${chat.page ? ` (page: ${chat.page})` : ""}.`,
@@ -219,7 +234,7 @@ export async function notifyTeamOfVisitorMessage(chatId, text) {
   const res = await sendMail(cfg, {
     kind: "Chat reminder",
     to: cfg.notify,
-    replyTo: `${chat.visitor_name} <${chat.visitor_email}>`,
+    replyTo: replyAddress(chat.visitor_name, chat.visitor_email),
     subject: `New chat message from ${chat.visitor_name}`,
     text: [`${chat.visitor_name} is waiting for a reply in the website chat:`, "", text, "", `Reply in the admin: ${chatLink(chat.id)}`].join("\n"),
   });
@@ -296,7 +311,11 @@ export async function sendFormEmails(form, submissionId, rows, sender) {
   const cfg = mailConfig(s);
   if (!cfg) return;
   const site = s.site_name || "our website";
-  const vars = { form: form.name, site, name: sender.name, first_name: sender.firstName || "there", email: sender.email, ...Object.fromEntries(rows.map((r) => [r.key, r.value])) };
+  // Team email: may use any answer. Built-in values are spread last so a question keyed "site" can't replace them.
+  const builtIn = { form: form.name, site, name: sender.name, first_name: sender.firstName || "there", email: sender.email };
+  const vars = { ...Object.fromEntries(rows.map((r) => [r.key, r.value])), ...builtIn };
+  // Thank-you email goes to a visitor-typed address: built-in placeholders only, with a checked name
+  const visitorVars = { form: form.name, site, name: personName(sender.name) || "there", first_name: firstNameOf(sender.name), email: sender.email };
   const set = form.settings;
 
   if (set.notify === "1") {
@@ -305,24 +324,24 @@ export async function sendFormEmails(form, submissionId, rows, sender) {
       await sendMail(cfg, {
         kind: `“${form.name}” form notification`,
         to,
-        replyTo: sender.email ? (sender.name ? `${sender.name.replace(/[<>"]/g, "")} <${sender.email}>` : sender.email) : undefined,
+        replyTo: replyAddress(sender.name, sender.email),
         subject: fillFormTemplate(set.notify_subject || "New {form} submission", vars).slice(0, 200),
         text: [
           `New submission from the “${form.name}” form:`,
           "",
           ...rows.map((r) => `${r.label}:\n${r.value || "–"}\n`),
-          `View in admin: ${SITE_URL}/admin/forms/${form.id}/submissions/${submissionId}`,
+          `View in admin: ${SITE_URL}/adminportal/forms/${form.id}/submissions/${submissionId}`,
           sender.email ? "(Reply to this email to answer the sender directly.)" : "",
         ].join("\n"),
       });
     }
   }
-  if (set.autoreply === "1" && sender.email) {
+  if (set.autoreply === "1" && sender.email && (await allowVisitorEmail("form thank-you"))) {
     await sendMail(cfg, {
       kind: `“${form.name}” thank-you email`,
       to: sender.email,
-      subject: fillFormTemplate(set.autoreply_subject, vars).slice(0, 200),
-      text: fillFormTemplate(set.autoreply_message, vars),
+      subject: fillFormTemplate(set.autoreply_subject, visitorVars).slice(0, 200),
+      text: fillFormTemplate(set.autoreply_message, visitorVars),
     });
   }
 }

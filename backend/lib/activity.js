@@ -15,6 +15,7 @@ export const ACTION_LABELS = {
   upload: "Uploaded a file",
   close: "Closed",
   reopen: "Reopened",
+  two_factor: "Two-step sign-in",
 };
 
 export const ENTITY_LABELS = {

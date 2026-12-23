@@ -74,11 +74,11 @@ export function diffFields(type, a, b) {
 /** Where the edit screen for a revisioned item lives. */
 export function editUrl(type, entityId) {
   return {
-    service: `/admin/services/${entityId}`,
-    category: `/admin/categories/${entityId}`,
-    post: `/admin/blog/${entityId}`,
-    page: `/admin/pages/${entityId}`,
-    custom_page: `/admin/pages/custom/${entityId}`,
-    settings: "/admin/settings",
+    service: `/adminportal/services/${entityId}`,
+    category: `/adminportal/categories/${entityId}`,
+    post: `/adminportal/blog/${entityId}`,
+    page: `/adminportal/pages/${entityId}`,
+    custom_page: `/adminportal/pages/custom/${entityId}`,
+    settings: "/adminportal/settings",
   }[type];
 }

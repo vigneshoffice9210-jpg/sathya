@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { submitEnquiry } from "@backend/actions/site-actions";
+import useFormToken from "./useFormToken";
 import { track } from "./track";
 import { enquiryRules, ENQUIRY_LIMITS } from "@backend/lib/validation";
 import { toast } from "./toast";
@@ -10,6 +11,7 @@ const DRAFT_FIELDS = ["name", "email", "phone", "service", "budget", "message"];
 const EMPTY = { name: "", email: "", phone: "", service: "", budget: "", message: "", consent: false, website: "" };
 
 export default function ContactForm({ serviceGroups, budgets, initialService = "" }) {
+  const formToken = useFormToken();
   const [values, setValues] = useState({ ...EMPTY, service: initialService });
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
@@ -79,7 +81,9 @@ export default function ContactForm({ serviceGroups, budgets, initialService = "
     const fd = new FormData(e.currentTarget);
     startTransition(async () => {
       try {
+        fd.set("_ft", await formToken.ensure());
         const res = await submitEnquiry(fd);
+        if (res.renew) formToken.renew();
         if (!res.ok) {
           if (res.errors) setErrors(res.errors);
           setStatus({ type: "error", text: res.message });
@@ -88,6 +92,7 @@ export default function ContactForm({ serviceGroups, budgets, initialService = "
         const firstName = values.name.trim().split(" ")[0];
         setStatus({ type: "success", text: `Thank you, ${firstName}! Your message has been sent. We'll get back to you within one business day.` });
         toast("Message sent successfully ✓");
+        formToken.renew();
         track("generate_lead", { form: "contact", service: values.service || "", budget: values.budget || "" });
         setValues({ ...EMPTY });
         setErrors({});

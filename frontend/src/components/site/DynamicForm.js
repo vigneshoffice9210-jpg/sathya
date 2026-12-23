@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { submitFormAction } from "@backend/actions/forms-actions";
+import useFormToken from "./useFormToken";
 import { LIMITS, isInput, validateField, validateSubmission } from "@backend/lib/form-builder";
 import { toast } from "./toast";
 import { track } from "./track";
@@ -29,15 +30,12 @@ export default function DynamicForm({ form, preview = false, className = "" }) {
   const [status, setStatus] = useState(null);
   const [pending, start] = useTransition();
   const refs = useRef({});
-  const startedAt = useRef(0);
+  const formToken = useFormToken({ lazy: preview }); // the admin preview never sends
   const uid = `f-${form.slug || "preview"}`;
   // In the admin preview the form sits inside the builder's own <form>: no <form> tag and no clashing names
   const fieldName = (f) => (preview ? `${uid}-${f.key}` : f.key);
   const Wrapper = preview ? "div" : "form";
 
-  useEffect(() => {
-    startedAt.current = Date.now();
-  }, []);
   // In the builder preview the fields change while you type: keep the values that still fit
   const signature = useMemo(() => fields.map((f) => `${f.key}:${f.type}`).join("|"), [fields]);
   useEffect(() => {
@@ -81,11 +79,12 @@ export default function DynamicForm({ form, preview = false, className = "" }) {
       return;
     }
     const fd = new FormData(e.currentTarget);
-    fd.set("_t", String(startedAt.current));
     fd.set("_page", window.location.pathname);
     start(async () => {
       try {
+        fd.set("_ft", await formToken.ensure());
         const res = await submitFormAction(form.slug, fd);
+        if (res.renew) formToken.renew();
         if (!res.ok) {
           if (res.errors) {
             setErrors(res.errors);
@@ -97,6 +96,7 @@ export default function DynamicForm({ form, preview = false, className = "" }) {
         }
         track("generate_lead", { form: form.slug });
         toast("Sent successfully ✓");
+        formToken.renew();
         setValues(emptyValues(fields));
         setErrors({});
         setTouched({});

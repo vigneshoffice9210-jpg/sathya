@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { refreshSite } from "../lib/refresh";
 import { requireAdmin } from "../lib/auth";
 import { logActivity } from "../lib/activity";
 import { cleanMenu, MENUS, readMenus, saveMenus } from "../lib/menus";
@@ -27,7 +28,7 @@ export async function saveMenusAction(_prev, fd) {
   if (!changed.length) return { ok: true, message: "No changes to save." };
   await saveMenus(values, admin, `Menus: changed ${changed.map((k) => MENUS[k].short).join(", ")}`);
   await logActivity(admin, "update", { type: "menu", id: 0, summary: `Edited the ${changed.map((k) => MENUS[k].short).join(", ")}` });
-  revalidatePath("/", "layout");
+  refreshSite();
   const shown = values.header_menu.filter((i) => i.show).length;
   return { ok: true, message: `Menus saved. The main menu now shows ${shown} link${shown === 1 ? "" : "s"}.` };
 }

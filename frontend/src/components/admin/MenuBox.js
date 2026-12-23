@@ -23,7 +23,7 @@ export default function MenuBox({ state, defaultLabel = "", isNew = false }) {
         <small className="a-hint">Short text for the menu, e.g. “Pricing”.</small>
       </div>
       {!isNew && <p className="a-small a-menubox__status"><span className={`a-dot ${state?.show ? "a-dot--on" : ""}`} aria-hidden="true" /> {status}</p>}
-      <p className="a-hint">Order, footer links and other menus: <Link href="/admin/menus">Menus</Link>.</p>
+      <p className="a-hint">Order, footer links and other menus: <Link href="/adminportal/menus">Menus</Link>.</p>
     </div>
   );
 }

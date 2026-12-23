@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { refreshSite } from "../lib/refresh";
 import { query } from "../lib/db";
 import { requireAdmin } from "../lib/auth";
 import { logActivity } from "../lib/activity";
@@ -107,7 +108,7 @@ export async function saveSettingsAction(_prev, fd) {
     type: "settings", id: 0,
     summary: changed.length ? `Site settings: ${changed.slice(0, 6).join(", ")}${changed.length > 6 ? "…" : ""}` : "Saved site settings (no changes)",
   });
-  revalidatePath("/", "layout");
+  refreshSite();
   return { ok: true, message: "Settings saved. The website now shows the new details.", logo: values.logo_url };
 }
 

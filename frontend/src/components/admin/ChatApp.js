@@ -49,8 +49,8 @@ export default function ChatApp({ me, initialConversations, initialConv, initial
     });
 
   const poll = useCallback(async (key, after) => {
-    const res = await fetch(`/admin/api/chat?c=${encodeURIComponent(key)}&after=${after}`, { cache: "no-store" });
-    if (res.status === 401) { window.location.href = "/admin/login"; return null; }
+    const res = await fetch(`/adminportal/api/chat?c=${encodeURIComponent(key)}&after=${after}`, { cache: "no-store" });
+    if (res.status === 401) { window.location.href = "/adminportal?expired=1"; return null; }
     if (!res.ok) return null;
     return res.json();
   }, []);
@@ -82,7 +82,7 @@ export default function ChatApp({ me, initialConversations, initialConv, initial
     setMessages([]);
     lastId.current = 0;
     setError("");
-    history.replaceState(null, "", `/admin/chat?c=${encodeURIComponent(key)}`);
+    history.replaceState(null, "", `/adminportal/chat?c=${encodeURIComponent(key)}`);
     const data = await poll(key, 0);
     if (data && convRef.current === key) {
       setMessages(data.messages);

@@ -37,4 +37,4 @@ await conn.query(
   [name, email, hash, role]
 );
 await conn.end();
-console.log(`✓ Admin "${email}" (${role}) is ready. Sign in at /admin/login`);
+console.log(`✓ Admin "${email}" (${role}) is ready. Sign in at /adminportal`);

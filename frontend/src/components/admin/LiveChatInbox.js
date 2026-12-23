@@ -84,8 +84,8 @@ export default function LiveChatInbox({ me, canDelete, canEnquiry, initial }) {
 
   const fetchState = useCallback(async ({ chatId = chatRef.current, after = lastId.current } = {}) => {
     const p = new URLSearchParams({ status: statusRef.current, q: qRef.current, chat: String(chatId || 0), after: String(after) });
-    const res = await fetch(`/admin/api/live-chat?${p}`, { cache: "no-store" });
-    if (res.status === 401) { window.location.href = "/admin/login"; return null; }
+    const res = await fetch(`/adminportal/api/live-chat?${p}`, { cache: "no-store" });
+    if (res.status === 401) { window.location.href = "/adminportal?expired=1"; return null; }
     return res.ok ? res.json() : null;
   }, []);
 
@@ -126,7 +126,7 @@ export default function LiveChatInbox({ me, canDelete, canEnquiry, initial }) {
     const p = new URLSearchParams();
     if (statusRef.current === "closed") p.set("status", "closed");
     if (chatId) p.set("chat", String(chatId));
-    history.replaceState(null, "", `/admin/live-chat${p.size ? `?${p}` : ""}`);
+    history.replaceState(null, "", `/adminportal/live-chat${p.size ? `?${p}` : ""}`);
   };
 
   const openChat = async (id) => {
@@ -272,7 +272,7 @@ export default function LiveChatInbox({ me, canDelete, canEnquiry, initial }) {
             </div>
             <div className="a-live__actions">
               {canEnquiry && (chat.enquiryId
-                ? <Link href={`/admin/enquiries/${chat.enquiryId}`} className="a-btn a-btn--ghost a-btn--sm"><AIcon name="inbox" size={15} /> View enquiry</Link>
+                ? <Link href={`/adminportal/enquiries/${chat.enquiryId}`} className="a-btn a-btn--ghost a-btn--sm"><AIcon name="inbox" size={15} /> View enquiry</Link>
                 : <button type="button" className="a-btn a-btn--ghost a-btn--sm" onClick={toEnquiry} disabled={busy}><AIcon name="inbox" size={15} /> Save as enquiry</button>)}
               {chat.status === "open"
                 ? <button type="button" className="a-btn a-btn--ghost a-btn--sm" onClick={() => changeStatus("closed")} disabled={busy}><AIcon name="check" size={15} /> Close chat</button>

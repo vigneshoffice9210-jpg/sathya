@@ -7,7 +7,7 @@ Next.js 16 (React 19) website with a MySQL database and a built-in admin panel.
 - **Public pages:** Home, About, Services, one page for each service category, one page for every individual service, Process (with FAQ), Why Us, Blog (list, category filter, article pages) and Contact.
 - **Contact form:** checks every field in the browser and again on the server, saves each enquiry to MySQL, and can optionally email you a copy.
 - **Newsletter sign-up:** stores subscribers in the database. You can export them as a CSV file.
-- **Admin panel** (`/admin`):
+- **Admin panel** (`/adminportal`):
   - Sign-in with three roles: **Administrator**, **Editor** and **SEO** (see the table below).
   - Dashboard: quick actions, counts, an SEO-health "Needs attention" box, an enquiry chart and the latest team activity.
   - **Services:** filter by Live / Hidden / Missing SEO, by category or by search. Shows/hides with one click, with a Google preview on every edit screen.
@@ -25,7 +25,7 @@ Next.js 16 (React 19) website with a MySQL database and a built-in admin panel.
   - Server-rendered pages, with a unique title, description and canonical URL on every page.
   - Open Graph tags for social media previews.
   - Structured data for Google: Organization, Service, BreadcrumbList, FAQPage and ItemList.
-  - `sitemap.xml` (it includes every service) and `robots.txt` (it blocks `/admin`).
+  - `sitemap.xml` (it includes every service) and `robots.txt` (it blocks `/adminportal`).
 
 ## Requirements
 
@@ -80,9 +80,9 @@ Before going live:
 
 1. Set `SITE_URL` in `backend/.env` to your real domain, for example `https://www.sathyainfosystems.com`. Canonical links, the sitemap and social previews all use it.
 2. Use a dedicated MySQL user with a strong password. Don't use `root`.
-3. Serve the site over HTTPS through a reverse proxy (Nginx, Apache or your host's load balancer) in front of `npm start`. Don't expose port 3000 directly. The admin sign-in cookie is only sent over HTTPS in production, and the sign-in/form limits rely on the proxy adding the real visitor address to `X-Forwarded-For` (Nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`).
+3. Serve the site over HTTPS through a reverse proxy (Nginx, Apache or your host's load balancer) in front of `npm start`. Don't expose port 3000 directly. The admin sign-in cookie is only sent over HTTPS in production, and the sign-in/form limits rely on the proxy adding the real visitor address to `X-Forwarded-For` (Nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`). If there are two proxies in front of the app (for example Cloudflare and then Nginx), set `TRUSTED_PROXY_HOPS=2` in `backend/.env`.
 4. Optional: set up email under **Site settings → Email** in the admin (or use the `SMTP_*` values in `backend/.env` as a fallback).
-5. Sign in to `/admin` → **Site settings** and enter your real phone number, email, address, social links and statistics.
+5. Sign in to `/adminportal` → **Site settings** and enter your real phone number, email, address, social links and statistics.
 6. Optional: add your Tag Manager / Analytics IDs and Search Console verification under **Google → Tags & tracking**, and connect **Site Kit**.
 
 ## Roles
@@ -167,6 +167,25 @@ To connect (once, about 10 minutes, with the steps shown in **Site Kit → Conne
 
 The key is stored encrypted. Reports are cached for an hour (**Refresh data** fetches them again), and problems appear in Error logs.
 
+## Two-step sign-in (all admin accounts)
+
+The admin panel is at **`/adminportal`**, and that is the only address you ever see: signed out, it shows the sign-in form, then the code step; `/adminportal/login` just leads back to `/adminportal`. The old `/admin` address shows "page not found", and the new address isn't listed in `robots.txt`; admin pages tell search engines not to index them.
+
+Signing in has two steps: email and password, then a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, Authy, 1Password…).
+
+- **First sign-in:** after the password, the page shows a QR code. Scan it with the app and enter the code. You then get **10 recovery codes**, shown once. Save them somewhere safe.
+- **Every sign-in after that:** password, then the current code. Each code works once. After 5 wrong codes in 15 minutes, that account waits 15 minutes.
+- **Lost your phone?** Choose "Lost your phone? Use a recovery code" on the code page. Each recovery code works once. Then go to **My account → Two-step sign-in**, set up the new phone, and make new recovery codes.
+- **Lost the phone and the recovery codes?** Another administrator can open **Team members → (name) → Reset two-step sign-in**. If you're the only administrator, run this on the server:
+
+  ```bash
+  cd backend && npm run reset-2fa -- --email you@company.com
+  ```
+
+  Then sign in and scan the new QR code.
+
+Authenticator secrets are stored encrypted with the same key as the SMTP password (`APP_SECRET` or `backend/storage/secret.key`). If that key is lost, every admin has to be reset with the command above.
+
 ## Security notes
 
 - Passwords are hashed with bcrypt (cost 12). Sessions are random tokens, and only their SHA-256 hash is stored.
@@ -174,11 +193,29 @@ The key is stored encrypted. Reports are cached for an hour (**Refresh data** fe
 - Roles are checked on the server for every page, action and API request, using the current role in the database, so a role change applies on the very next click.
 - The session cookie is `httpOnly` and `SameSite=Lax`, and is marked `Secure` in production.
 - **Email settings:** the SMTP password is stored encrypted (AES-256-GCM) and is never sent back to the browser. The key comes from `APP_SECRET` in `backend/.env`, or else from `backend/storage/secret.key`, which is created automatically and is not committed. **Back up that file, or set `APP_SECRET`.** If the key is lost, enter the SMTP password again.
-- After 5 failed sign-ins for one email (or 10 from one IP address) within 15 minutes, further attempts are blocked for 15 minutes.
-- The contact form has a hidden spam trap and accepts at most 3 messages per IP address every 10 minutes.
+- Sign-in throttling, all within 15 minutes: 5 failures for one email from one IP address, 10 from one IP address, or 30 for one email from anywhere. Then that sign-in is blocked for 15 minutes. The per-pair limit means someone guessing from elsewhere can't lock you out.
+- **Bot protection on every public form** (contact, newsletter, built forms, website chat):
+  - a hidden spam-trap field;
+  - a signed "form opened at" token from `/api/form-token`. Bots that post without a valid token get a pretend "thank you" and nothing is saved. Forms sent less than 3 seconds after opening are asked to press send again;
+  - limits counted in the database in one atomic step (table `rate_limits`), so parallel requests can't slip through and the limits hold across server restarts. The contact form allows 3 per IP every 10 minutes and 10 per day; built forms allow the per-form hourly limit plus 40 per IP per day; chats allow 5 per IP per hour, 15 per day and 200 visitor messages per chat;
+  - automatic emails to addresses visitors typed (thank-you and welcome emails) are capped site-wide at 40 an hour and 300 a day. They only contain built-in placeholders, never the visitor's other answers, and the visitor's name only if it looks like a name, so the forms can't be used to send spam to other people.
+- The newsletter gives the same answer whether or not an address is already subscribed, so it can't be used to check who is on the list. Unsubscribed people are not added back.
+- **Security headers:** a Content-Security-Policy on every page. The admin's policy is stricter, with no outside scripts, so custom codes from Tags & tracking never run there. Also `X-Frame-Options`, `nosniff`, a strict `Referrer-Policy` and `Permissions-Policy`, and HSTS in production.
+- SEO writers can edit any blog post but can only delete their own. Editors and administrators can delete any post.
+- CSV downloads guard against spreadsheet formulas in visitor answers. Google service-account keys are only ever sent to Google's own token address.
 - Every admin page and every admin server action checks the session and role on the server.
 - Uploaded images (logo, covers) are checked by their file contents (PNG, JPG, WebP, GIF, max 2 MB), renamed randomly and stored in `backend/storage/uploads/`, outside `frontend/public/`. They are served by `/media/<name>`. Back up this folder together with the database.
 - Blog posts are stored as plain text with simple markup and rendered without raw HTML, so pasted scripts never run. Links must start with `https://`, `http://`, `/`, `mailto:` or `#`.
+
+## Testing
+
+```bash
+cd backend
+npm test                                          # unit tests: validation, form builder, menus, bot protection (needs MySQL running)
+BASE_URL=http://localhost:3000 npm run test:http  # checks a running site: pages, 404s, security headers, admin locked, bot handling
+```
+
+The unit tests use only test rows they create themselves and delete them afterwards. The HTTP tests only read pages and send requests that are refused, so they leave no data behind. Run them against your live site after a deploy: `BASE_URL=https://www.yourdomain.com npm run test:http`.
 
 ## Project structure
 
@@ -196,7 +233,7 @@ frontend/
   src/app/admin/    admin panel screens (login + (panel)/ pages)
   src/app/api/      live chat API for the website widget
   src/components/   site/ and admin/ components
-  src/proxy.js      redirects signed-out visitors away from /admin (401 for /admin/api)
+  src/proxy.js      redirects signed-out visitors away from /adminportal (401 for /adminportal/api)
 README.md
 ```
 

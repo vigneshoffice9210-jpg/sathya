@@ -3,6 +3,7 @@ import { logEvent } from "./logs";
 import { query } from "./db";
 import { DEFAULT_CATEGORIES, DEFAULT_PAGES, DEFAULT_POSTS, DEFAULT_SETTINGS } from "./defaults";
 import { parseMenu } from "./format";
+import { readingMinutes } from "./richtext";
 
 // Public read helpers. If the database is unreachable, pages fall back to the
 // built-in default content (and the error is logged) instead of crashing.
@@ -155,25 +156,56 @@ function shapePost(p) {
 const fallbackPosts = () =>
   DEFAULT_POSTS.map((p, i) => shapePost({ id: i + 1, status: "published", ...p, published_at: new Date(p.published_at) }));
 
-/** Published posts, newest first (posts scheduled for a future date stay hidden until then). */
+const fallbackSummaries = () => fallbackPosts().map(({ content, ...p }) => ({ ...p, minutes: readingMinutes(content) }));
+
+/**
+ * Published posts, newest first (posts scheduled for a future date stay hidden until then).
+ * Lists, cards, the footer and the sitemap don't need the article text, so it isn't loaded here:
+ * each post has `minutes` (reading time, counted by the database) instead. Use getPost(slug) for the full post.
+ */
 export const getPublishedPosts = cache(async () => {
   try {
     const rows = await query(
-      `SELECT p.*, a.name AS author_name FROM blog_posts p LEFT JOIN admins a ON a.id = p.author_id
+      `SELECT p.id, p.slug, p.title, p.excerpt, p.cover_image, p.category, p.tags, p.author_id, p.status, p.published_at,
+              p.meta_title, p.meta_description, p.created_at, p.updated_at, a.name AS author_name,
+              GREATEST(1, ROUND((CHAR_LENGTH(TRIM(COALESCE(p.content, ''))) - CHAR_LENGTH(REPLACE(TRIM(COALESCE(p.content, '')), ' ', '')) + 1) / 200)) AS minutes
+       FROM blog_posts p LEFT JOIN admins a ON a.id = p.author_id
        WHERE p.status = 'published' AND p.published_at <= UTC_TIMESTAMP()
        ORDER BY p.published_at DESC, p.id DESC`
     );
-    return rows.map(shapePost);
+    return rows.map((r) => shapePost({ ...r, minutes: Number(r.minutes) || 1 }));
   } catch (err) {
     logDbError("getPublishedPosts", err);
-    return fallbackPosts();
+    return fallbackSummaries();
   }
 });
 
+/** One published post with its full text, or null. */
 export const getPost = cache(async (slug) => {
-  const posts = await getPublishedPosts();
-  return posts.find((p) => p.slug === slug) ?? null;
+  if (!/^[a-z0-9-]{1,160}$/.test(String(slug))) return null;
+  try {
+    const rows = await query(
+      `SELECT p.*, a.name AS author_name FROM blog_posts p LEFT JOIN admins a ON a.id = p.author_id
+       WHERE p.slug = ? AND p.status = 'published' AND p.published_at <= UTC_TIMESTAMP() LIMIT 1`,
+      [slug]
+    );
+    return rows[0] ? shapePost(rows[0]) : null;
+  } catch (err) {
+    logDbError("getPost", err);
+    return fallbackPosts().find((p) => p.slug === slug) ?? null;
+  }
 });
+
+/** For /sitemap.xml: when each main page (home, about…) was last edited in Admin → Pages. */
+export async function getSitemapExtras() {
+  try {
+    const pages = await query("SELECT page_key, updated_at FROM pages");
+    return { pageUpdated: Object.fromEntries(pages.map((p) => [p.page_key, p.updated_at])) };
+  } catch (err) {
+    logDbError("getSitemapExtras", err);
+    return { pageUpdated: {} };
+  }
+}
 
 /* ---------------- Your own pages (Admin → Pages → New page) ---------------- */
 

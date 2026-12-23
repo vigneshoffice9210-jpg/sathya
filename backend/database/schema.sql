@@ -14,6 +14,10 @@ CREATE TABLE IF NOT EXISTS admins (
   name           VARCHAR(100) NOT NULL,
   email          VARCHAR(190) NOT NULL,
   password_hash  VARCHAR(100) NOT NULL,
+  totp_secret         VARCHAR(255) NULL,           -- two-step sign-in: encrypted authenticator secret (NULL = not set up yet)
+  totp_pending_secret VARCHAR(255) NULL,           -- shown as a QR code until the first code is confirmed
+  totp_enabled_at     DATETIME NULL,
+  totp_last_step      BIGINT UNSIGNED NOT NULL DEFAULT 0, -- each code works only once
   role           ENUM('administrator','editor','seo') NOT NULL DEFAULT 'editor',
   is_active      TINYINT(1) NOT NULL DEFAULT 1,
   last_login_at  DATETIME NULL,
@@ -21,6 +25,18 @@ CREATE TABLE IF NOT EXISTS admins (
   updated_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_admins_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------- One-time recovery codes for two-step sign-in (only hashes stored) ----------
+CREATE TABLE IF NOT EXISTS admin_recovery_codes (
+  id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  admin_id    INT UNSIGNED NOT NULL,
+  code_hash   CHAR(64) NOT NULL,
+  used_at     DATETIME NULL,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_recovery_code (admin_id, code_hash),
+  CONSTRAINT fk_recovery_admin FOREIGN KEY (admin_id) REFERENCES admins (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------- Admin sessions (only a SHA-256 hash of the token is stored) ----------
@@ -256,6 +272,7 @@ CREATE TABLE IF NOT EXISTS live_chat_messages (
   created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_lcm_chat (chat_id, id),
+  KEY idx_lcm_chat_sender (chat_id, sender, id),
   KEY idx_lcm_admin (admin_id),
   CONSTRAINT fk_lcm_chat FOREIGN KEY (chat_id) REFERENCES live_chats (id) ON DELETE CASCADE,
   CONSTRAINT fk_lcm_admin FOREIGN KEY (admin_id) REFERENCES admins (id) ON DELETE SET NULL
@@ -320,6 +337,7 @@ CREATE TABLE IF NOT EXISTS form_submissions (
   created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_fsub_form (form_id, created_at),
+  KEY idx_fsub_form_id (form_id, id),
   KEY idx_fsub_status (status, form_id),
   KEY idx_fsub_ip (ip, created_at),
   CONSTRAINT fk_fsub_form FOREIGN KEY (form_id) REFERENCES forms (id) ON DELETE CASCADE
@@ -347,4 +365,13 @@ CREATE TABLE IF NOT EXISTS custom_pages (
   updated_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_custom_pages_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------- Atomic rate limits (lib/guard.js) ----------
+CREATE TABLE IF NOT EXISTS rate_limits (
+  rl_key        VARCHAR(190) NOT NULL,
+  window_start  INT UNSIGNED NOT NULL,
+  hits          INT UNSIGNED NOT NULL DEFAULT 1,
+  PRIMARY KEY (rl_key, window_start),
+  KEY idx_rl_window (window_start)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

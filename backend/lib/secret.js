@@ -45,3 +45,18 @@ export function decryptSecret(stored) {
     return "";
   }
 }
+
+/** Signs a short text (e.g. a form timestamp) with a key derived from the app secret. */
+export function sign(text) {
+  return crypto.createHmac("sha256", crypto.createHash("sha256").update(Buffer.concat([key(), Buffer.from("sign:v1")])).digest())
+    .update(String(text))
+    .digest("base64url")
+    .slice(0, 32);
+}
+
+/** Constant-time comparison of two signatures. */
+export function sameSignature(a, b) {
+  const x = Buffer.from(String(a));
+  const y = Buffer.from(String(b));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}

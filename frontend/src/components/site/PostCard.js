@@ -18,7 +18,7 @@ export default function PostCard({ post, index = 0, eager = false }) {
         <p className="post-card__meta">
           <time dateTime={new Date(post.published_at).toISOString()}>{fmtDate(post.published_at)}</time>
           <span aria-hidden="true">·</span>
-          <span>{readingMinutes(post.content)} min read</span>
+          <span>{post.minutes ?? readingMinutes(post.content)} min read</span>
         </p>
         <h3><Link href={post.href}>{post.title}</Link></h3>
         <p>{post.excerpt}</p>

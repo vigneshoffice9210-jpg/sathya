@@ -9,6 +9,11 @@ import { RichText } from "@backend/lib/richtext";
 // Fixed routes (/about, /services, /blog…) always take priority over this one.
 export const revalidate = 300;
 
+// Built on first visit and then cached (ISR); saving a page in the admin refreshes it
+export async function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }) {
   const page = await getCustomPage((await params).slug);
   if (!page) return { title: "Page not found", robots: { index: false } };

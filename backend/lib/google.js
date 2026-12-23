@@ -32,7 +32,8 @@ async function accessToken(account) {
   const hit = g.__googleTokens.get(account.client_email);
   if (hit && hit.expires > Date.now() + 60_000) return hit.token;
   const now = Math.floor(Date.now() / 1000);
-  const tokenUri = account.token_uri || "https://oauth2.googleapis.com/token";
+  // Always Google's own endpoint: a pasted key file can't redirect the signed request (and private key use) elsewhere
+  const tokenUri = "https://oauth2.googleapis.com/token";
   const unsigned = `${b64url({ alg: "RS256", typ: "JWT" })}.${b64url({ iss: account.client_email, scope: SCOPES.join(" "), aud: tokenUri, iat: now, exp: now + 3600 })}`;
   let signature;
   try {

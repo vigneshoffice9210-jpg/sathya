@@ -2,6 +2,7 @@
 
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
+import { refreshSite } from "../lib/refresh";
 import { redirect } from "next/navigation";
 import { query, queryOne } from "../lib/db";
 import { requireAdmin } from "../lib/auth";
@@ -10,20 +11,21 @@ import { logEvent } from "../lib/logs";
 import { requestInfo } from "../lib/request";
 import { sendFormEmails } from "../lib/mail";
 import { getFormById, senderOf } from "../lib/forms";
+import { formTokenProblem, hit } from "../lib/guard";
 import {
   DEFAULT_SETTINGS, EMAIL_RE, TEMPLATES, displayValue, isInput, normalizeFields, readValues, slugify, validateSubmission,
 } from "../lib/form-builder";
 
 const str = (fd, k, max) => String(fd.get(k) ?? "").trim().slice(0, max);
-const RESERVED_SLUGS = new Set(["new", "admin", "api"]);
+const RESERVED_SLUGS = new Set(["new", "admin", "adminportal", "api"]);
 
 async function uniqueSlug(base, exceptId = 0) {
   const root = slugify(base) || "form";
   for (let i = 1; i < 200; i++) {
     const slug = i === 1 ? root : `${root}-${i}`.slice(0, 80);
     if (RESERVED_SLUGS.has(slug)) continue;
-    const hit = await queryOne("SELECT id FROM forms WHERE slug = ? AND id <> ?", [slug, exceptId]);
-    if (!hit) return slug;
+    const taken = await queryOne("SELECT id FROM forms WHERE slug = ? AND id <> ?", [slug, exceptId]);
+    if (!taken) return slug;
   }
   return `${root}-${Date.now()}`;
 }
@@ -41,7 +43,7 @@ export async function createFormAction(fd) {
     name, slug, key === "blank" ? "" : t.name, "", JSON.stringify(fields), JSON.stringify(DEFAULT_SETTINGS),
   ]);
   await logActivity(admin, "create", { type: "form", id: res.insertId, summary: `Created form “${name}”` });
-  redirect(`/admin/forms/${res.insertId}?created=1`);
+  redirect(`/adminportal/forms/${res.insertId}?created=1`);
 }
 
 export async function saveFormAction(_prev, fd) {
@@ -97,21 +99,21 @@ export async function saveFormAction(_prev, fd) {
     name, slug, title, description, JSON.stringify(fields), JSON.stringify(settings), isActive ? 1 : 0, id,
   ]);
   await logActivity(admin, "update", { type: "form", id, summary: `Saved form “${name}” (${fields.filter(isInput).length} questions${isActive ? "" : ", switched off"})` });
-  revalidatePath("/", "layout"); // the form may be shown on its own page and inside blog posts
+  refreshSite(); // the form may be shown on its own page and inside blog posts
   return { ok: true, message: isActive ? `Saved. The form is live at /forms/${slug}.` : "Saved. The form is switched off, so visitors can't see it yet.", slug };
 }
 
 export async function duplicateFormAction(fd) {
   const admin = await requireAdmin({ perm: "forms" });
   const form = await getFormById(Number.parseInt(fd.get("id"), 10));
-  if (!form) redirect("/admin/forms");
+  if (!form) redirect("/adminportal/forms");
   const name = `${form.name} (copy)`.slice(0, 120);
   const slug = await uniqueSlug(`${form.slug}-copy`);
   const res = await query("INSERT INTO forms (name, slug, title, description, fields, settings, is_active) VALUES (?, ?, ?, ?, ?, ?, 0)", [
     name, slug, form.title, form.description, JSON.stringify(form.fields), JSON.stringify(form.settings),
   ]);
   await logActivity(admin, "create", { type: "form", id: res.insertId, summary: `Copied form “${form.name}”` });
-  redirect(`/admin/forms/${res.insertId}`);
+  redirect(`/adminportal/forms/${res.insertId}`);
 }
 
 export async function toggleFormAction(fd) {
@@ -120,7 +122,7 @@ export async function toggleFormAction(fd) {
   if (!form) return;
   await query("UPDATE forms SET is_active = ? WHERE id = ?", [form.isActive ? 0 : 1, form.id]);
   await logActivity(admin, form.isActive ? "unpublish" : "publish", { type: "form", id: form.id, summary: `${form.isActive ? "Switched off" : "Switched on"} form “${form.name}”` });
-  revalidatePath("/", "layout");
+  refreshSite();
 }
 
 export async function deleteFormAction(fd) {
@@ -129,9 +131,9 @@ export async function deleteFormAction(fd) {
   if (form) {
     await query("DELETE FROM forms WHERE id = ?", [form.id]);
     await logActivity(admin, "delete", { type: "form", id: form.id, summary: `Deleted form “${form.name}” and its submissions` });
-    revalidatePath("/", "layout");
+    refreshSite();
   }
-  redirect("/admin/forms?deleted=1");
+  redirect("/adminportal/forms?deleted=1");
 }
 
 /* ---------------- Admin: submissions ---------------- */
@@ -144,7 +146,7 @@ export async function setSubmissionStatusAction(fd) {
   if (!row) return;
   await query("UPDATE form_submissions SET status = ? WHERE id = ?", [status, id]);
   await logActivity(admin, "update", { type: "submission", id, summary: `Marked a form submission as ${status}` });
-  revalidatePath(`/admin/forms/${row.form_id}/submissions`);
+  revalidatePath(`/adminportal/forms/${row.form_id}/submissions`);
 }
 
 export async function markAllReadAction(fd) {
@@ -152,7 +154,7 @@ export async function markAllReadAction(fd) {
   const formId = Number.parseInt(fd.get("form_id"), 10);
   const res = await query("UPDATE form_submissions SET status = 'read' WHERE form_id = ? AND status = 'new'", [formId]);
   await logActivity(admin, "update", { type: "form", id: formId, summary: `Marked ${res.affectedRows} submission(s) as read` });
-  revalidatePath(`/admin/forms/${formId}/submissions`);
+  revalidatePath(`/adminportal/forms/${formId}/submissions`);
 }
 
 export async function deleteSubmissionAction(fd) {
@@ -163,16 +165,15 @@ export async function deleteSubmissionAction(fd) {
     await query("DELETE FROM form_submissions WHERE id = ?", [id]);
     await logActivity(admin, "delete", { type: "submission", id, summary: "Deleted a form submission" });
   }
-  redirect(`/admin/forms/${row?.form_id || ""}${row ? "/submissions?deleted=1" : ""}`);
+  redirect(`/adminportal/forms/${row?.form_id || ""}${row ? "/submissions?deleted=1" : ""}`);
 }
 
 /* ---------------- Website: sending a form ---------------- */
 
 export async function submitFormAction(slug, fd) {
   const generic = "We couldn't send the form just now. Please try again in a moment.";
-  // Spam traps: a hidden field people never see, and forms sent faster than a person can type
+  // Spam trap: a hidden field people never see
   if (String(fd.get("_hp") || "")) return { ok: true, message: "Thank you!" };
-  const startedAt = Number(fd.get("_t")) || 0;
 
   let form;
   try {
@@ -183,7 +184,10 @@ export async function submitFormAction(slug, fd) {
     return { ok: false, message: generic };
   }
   if (!form) return { ok: false, message: "This form isn't available any more. Please refresh the page." };
-  if (startedAt && Date.now() - startedAt < 2500) return { ok: true, message: form.settings.success_message };
+  // Signed page token: bots that post directly get a fake success; people who were too quick are told so
+  const tokenProblem = formTokenProblem(fd.get("_ft"));
+  if (tokenProblem?.fake) return { ok: true, message: form.settings.success_message };
+  if (tokenProblem) return tokenProblem;
 
   // Same rules as in the browser – checked again here because a browser can be bypassed
   const values = readValues(form.fields, (k) => fd.get(k), (k) => fd.getAll(k));
@@ -192,15 +196,18 @@ export async function submitFormAction(slug, fd) {
 
   try {
     const { ip, userAgent } = await requestInfo();
-    const recent = await queryOne(
-      "SELECT COUNT(*) AS n FROM form_submissions WHERE form_id = ? AND ip = ? AND created_at > UTC_TIMESTAMP() - INTERVAL 1 HOUR",
-      [form.id, ip]
-    );
-    if (Number(recent?.n) >= Number(form.settings.max_per_hour || 5)) {
+    const sender = senderOf(form.fields, values);
+    // Counted atomically, so many requests sent at the same moment can't all slip under the limit
+    const perHour = Math.min(Math.max(Number(form.settings.max_per_hour) || 5, 1), 100);
+    const limits = [
+      await hit(`form:${form.id}:ip:${ip}`, perHour, 3600),
+      await hit(`forms:ipday:${ip}`, 40, 86400),
+      sender.email ? await hit(`form:${form.id}:email:${sender.email.toLowerCase()}`, Math.max(perHour, 5), 86400) : { ok: true },
+    ];
+    if (limits.some((l) => !l.ok)) {
       return { ok: false, message: "You've sent this form several times already. Please wait a while before sending it again." };
     }
     const rows = form.fields.filter(isInput).map((f) => ({ key: f.key, label: f.label, value: displayValue(f, values[f.key]) }));
-    const sender = senderOf(form.fields, values);
     const page = String(fd.get("_page") || "").slice(0, 300);
     const res = await query(
       "INSERT INTO form_submissions (form_id, data, email, page_url, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?)",

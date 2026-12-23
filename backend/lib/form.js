@@ -2,10 +2,14 @@
 
 export const str = (fd, key, max = 10000) => String(fd.get(key) ?? "").trim().slice(0, max);
 
+/** Whole number from a field, or null. Values outside MySQL's INT range count as empty instead of crashing the save. */
 export const int = (fd, key) => {
   const n = Number.parseInt(fd.get(key), 10);
-  return Number.isFinite(n) ? n : null;
+  return Number.isSafeInteger(n) && Math.abs(n) <= 2147483647 ? n : null;
 };
+
+/** Display order: a whole number from -9999 to 9999 (default 0). */
+export const sortOrder = (fd, key = "sort_order") => Math.min(9999, Math.max(-9999, int(fd, key) ?? 0));
 
 export const checked = (fd, key) => fd.get(key) === "on" || fd.get(key) === "1";
 

@@ -38,7 +38,7 @@ export default async function RevisionHistory({ type, id, canRestore = true, res
               </div>
               {i > 0 && (
                 <div className="a-timeline__actions">
-                  <Link href={`/admin/revisions/${r.id}`} className="a-link">Compare</Link>
+                  <Link href={`/adminportal/revisions/${r.id}`} className="a-link">Compare</Link>
                   {canRestore && (
                     <form action={restoreRevisionAction}>
                       <input type="hidden" name="revision_id" value={r.id} />

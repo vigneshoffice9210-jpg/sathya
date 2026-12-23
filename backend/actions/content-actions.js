@@ -1,12 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { refreshSite } from "../lib/refresh";
 import { redirect } from "next/navigation";
 import { query, queryOne } from "../lib/db";
 import { requireAdmin } from "../lib/auth";
 import { can } from "../lib/permissions";
 import { logActivity } from "../lib/activity";
-import { checked, int, isImageUrl, istInputToDate, str } from "../lib/form";
+import { checked, int, isImageUrl, istInputToDate, sortOrder, str } from "../lib/form";
 import { slugify } from "../lib/validation";
 import { DEFAULT_PAGES, DEFAULT_SETTINGS } from "../lib/defaults";
 import { fmtDateTime, SETTING_KEYS } from "../lib/format";
@@ -17,7 +18,7 @@ import { applyMenuChoice, moveMenuLinks, removeMenuLinks } from "../lib/menus";
 // Every exported function is a public endpoint and checks permissions itself.
 // Each save stores a version (content_revisions) and an activity-log entry.
 
-const refreshSite = () => revalidatePath("/", "layout");
+// refreshSite (lib/refresh.js): every page and the sitemap pick up the change
 const IMAGE_HINT = "Image link must start with https:// (or / for images on this site).";
 
 /** Uses an uploaded file if one was chosen, otherwise the typed link. */
@@ -73,7 +74,7 @@ export async function saveServiceAction(_prev, fd) {
     content: str(fd, "content", 20000),
     features: str(fd, "features", 5000),
     image_url: image.url ?? null,
-    sort_order: int(fd, "sort_order") ?? 0,
+    sort_order: sortOrder(fd),
     is_published: checked(fd, "is_published") ? 1 : 0,
     ...seoFields(fd),
   };
@@ -105,7 +106,7 @@ export async function saveServiceAction(_prev, fd) {
   await logActivity(admin, "create", { type: "service", id: res.insertId, summary: `Created service “${data.title}”` });
   await menuChoice(fd, admin, { href: await serviceHref(data.category_id, data.slug), label: data.title });
   refreshSite();
-  redirect(`/admin/services/${res.insertId}?created=1`);
+  redirect(`/adminportal/services/${res.insertId}?created=1`);
 }
 
 export async function toggleServiceAction(formData) {
@@ -132,7 +133,7 @@ export async function deleteServiceAction(formData) {
     await logActivity(admin, "delete", { type: "service", id, summary: `Deleted service “${row.title}”` });
   }
   refreshSite();
-  redirect("/admin/services?deleted=1");
+  redirect("/adminportal/services?deleted=1");
 }
 
 /* ---------------- Categories ---------------- */
@@ -162,7 +163,7 @@ export async function saveCategoryAction(_prev, fd) {
     description: str(fd, "description", 500),
     intro: str(fd, "intro", 5000) || null,
     image_url: image.url ?? null,
-    sort_order: int(fd, "sort_order") ?? 0,
+    sort_order: sortOrder(fd),
     ...seoFields(fd),
   };
   const errors = [];
@@ -193,21 +194,21 @@ export async function saveCategoryAction(_prev, fd) {
   await recordRevision("category", res.insertId, data, admin, "Created");
   await logActivity(admin, "create", { type: "category", id: res.insertId, summary: `Created category “${data.name}”` });
   refreshSite();
-  redirect(`/admin/services?saved=${encodeURIComponent(data.name)}`);
+  redirect(`/adminportal/services?saved=${encodeURIComponent(data.name)}`);
 }
 
 export async function deleteCategoryAction(formData) {
   const admin = await requireAdmin({ perm: "categories" });
   const id = int(formData, "id");
   const used = await queryOne("SELECT COUNT(*) AS n FROM services WHERE category_id = ?", [id]);
-  if (Number(used?.n) > 0) redirect("/admin/services?error=category-not-empty");
+  if (Number(used?.n) > 0) redirect("/adminportal/services?error=category-not-empty");
   const row = id ? await queryOne("SELECT name FROM service_categories WHERE id = ?", [id]) : null;
   if (row) {
     await query("DELETE FROM service_categories WHERE id = ?", [id]);
     await logActivity(admin, "delete", { type: "category", id, summary: `Deleted category “${row.name}”` });
   }
   refreshSite();
-  redirect("/admin/services?deleted=1");
+  redirect("/adminportal/services?deleted=1");
 }
 
 /* ---------------- Pages (hero text + SEO of the fixed pages) ---------------- */
@@ -249,7 +250,7 @@ export async function savePageAction(_prev, fd) {
 
 // Addresses already used by the website itself
 const RESERVED_SLUGS = new Set([
-  "about", "services", "process", "why-us", "blog", "contact", "forms", "admin", "api", "media", "sitemap", "robots",
+  "about", "services", "process", "why-us", "blog", "contact", "forms", "admin", "adminportal", "api", "media", "sitemap", "robots",
   "home", "index", "new", "login", "logout", "search", "favicon", "static", "public", "next", "_next", "manifest",
 ]);
 
@@ -311,7 +312,7 @@ export async function saveCustomPageAction(_prev, fd) {
   await logActivity(admin, data.is_published ? "publish" : "create", { type: "custom_page", id: res.insertId, summary: `${note} page “${data.title}”` });
   await menuChoice(fd, admin, { href, label: data.title });
   refreshSite();
-  redirect(`/admin/pages/custom/${res.insertId}?created=1`);
+  redirect(`/adminportal/pages/custom/${res.insertId}?created=1`);
 }
 
 export async function deleteCustomPageAction(formData) {
@@ -324,7 +325,7 @@ export async function deleteCustomPageAction(formData) {
     await logActivity(admin, "delete", { type: "custom_page", id, summary: `Deleted page “${row.title}”` });
   }
   refreshSite();
-  redirect("/admin/pages?deleted=1");
+  redirect("/adminportal/pages?deleted=1");
 }
 
 /* ---------------- Blog ---------------- */
@@ -384,19 +385,21 @@ export async function savePostAction(_prev, fd) {
   await recordRevision("post", res.insertId, data, admin, note);
   await logActivity(admin, action, { type: "post", id: res.insertId, summary: `${note} post “${data.title}”` });
   refreshSite();
-  redirect(`/admin/blog/${res.insertId}?created=1`);
+  redirect(`/adminportal/blog/${res.insertId}?created=1`);
 }
 
 export async function deletePostAction(formData) {
   const admin = await requireAdmin({ perm: "blog" });
   const id = int(formData, "id");
-  const row = id ? await queryOne("SELECT title FROM blog_posts WHERE id = ?", [id]) : null;
+  const row = id ? await queryOne("SELECT title, author_id FROM blog_posts WHERE id = ?", [id]) : null;
+  // SEO writers may edit any post, but delete only their own; editors and administrators may delete any
+  if (row && !can(admin, "content") && row.author_id !== admin.id) redirect(`/adminportal/blog/${id}?error=delete`);
   if (row) {
     await query("DELETE FROM blog_posts WHERE id = ?", [id]);
     await logActivity(admin, "delete", { type: "post", id, summary: `Deleted post “${row.title}”` });
   }
   refreshSite();
-  redirect("/admin/blog?deleted=1");
+  redirect("/adminportal/blog?deleted=1");
 }
 
 /* ---------------- Restore an earlier version ---------------- */
@@ -419,7 +422,7 @@ async function currentRow(type, id) {
 export async function restoreRevisionAction(formData) {
   const admin = await requireAdmin();
   const rev = await getRevision(int(formData, "revision_id") || 0);
-  if (!rev) redirect("/admin?denied=1");
+  if (!rev) redirect("/adminportal?denied=1");
   const type = rev.entity_type;
   const entityId = rev.entity_id;
   await requireAdmin({ perm: RESTORE_PERMISSION[type] });

@@ -15,11 +15,14 @@ const clip = (v, n) => String(v ?? "").slice(0, n);
 export async function POST(req) {
   const origin = req.headers.get("origin");
   const host = req.headers.get("host");
-  if (!origin || !host || new URL(origin).host !== host) return new Response(null, { status: 403 });
+  let sameSite = false;
+  try { sameSite = Boolean(origin && host && new URL(origin).host === host); } catch {}
+  if (!sameSite) return new Response(null, { status: 403 });
+  if (Number(req.headers.get("content-length") || 0) > 8000) return new Response(null, { status: 413 });
 
   const { ip } = await requestInfo();
   const now = Date.now();
-  if (now - hourStart > 3600_000) { hourStart = now; hourCount = 0; perIp.clear(); }
+  if (now - hourStart > 3600_000 || perIp.size > 5000) { hourStart = now; hourCount = 0; perIp.clear(); }
   const recent = (perIp.get(ip) || []).filter((t) => now - t < 600_000);
   if (recent.length >= PER_IP_PER_10_MIN || hourCount >= PER_HOUR) return new Response(null, { status: 204 });
 
@@ -31,6 +34,7 @@ export async function POST(req) {
   } catch {
     return new Response(null, { status: 400 });
   }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return new Response(null, { status: 400 });
   const message = clip(body.message, 300).trim();
   const stack = clip(body.stack, 3000);
   if (!message || NOISE.test(message) || NOISE.test(stack)) return new Response(null, { status: 204 });

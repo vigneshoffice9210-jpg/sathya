@@ -9,11 +9,15 @@
     "db:migrate": "node scripts/migrate.mjs",
     "db:seed-sql": "node scripts/build-seed-sql.mjs",
     "db:dump": "node scripts/dump-db.mjs",
-    "create-admin": "node scripts/create-admin.mjs"
+    "create-admin": "node scripts/create-admin.mjs",
+    "reset-2fa": "node scripts/reset-2fa.mjs",
+    "test": "node --import ./tests/setup.mjs --test tests/*.test.mjs",
+    "test:http": "node --test tests/http/*.test.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "mysql2": "^3.27.0",
-    "nodemailer": "^10.6.7"
+    "nodemailer": "^10.6.7",
+    "qrcode": "^1.5.4"
   }
 }

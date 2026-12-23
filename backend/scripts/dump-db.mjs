@@ -3,7 +3,8 @@
 //   npm run db:dump                      → write the dump
 //   mysql -u root sathya_infosystems < database/sathya_infosystems_dump.sql   → restore (or import it in phpMyAdmin)
 //
-// Rows of security-only tables (sign-in sessions, failed sign-in attempts, online status) are left out:
+// Rows of security-only tables (sign-in sessions, failed sign-in attempts, online status, recovery codes,
+// rate-limit counters) are left out:
 // they are meaningless on another machine. Their structure is still included.
 // Set MYSQLDUMP to the mysqldump path if it isn't on PATH or in the default XAMPP folder.
 import { spawn } from "node:child_process";
@@ -13,7 +14,8 @@ import { fileURLToPath } from "node:url";
 import { dbConfig } from "./env.mjs";
 
 const OUT = new URL("../database/sathya_infosystems_dump.sql", import.meta.url);
-const SKIP_DATA = ["admin_sessions", "login_attempts", "admin_presence"];
+// admin_recovery_codes: one-time codes for two-step sign-in are short, so even their hashes must not be published
+const SKIP_DATA = ["admin_sessions", "login_attempts", "admin_presence", "admin_recovery_codes", "rate_limits"];
 
 function findMysqldump() {
   if (process.env.MYSQLDUMP) return process.env.MYSQLDUMP;

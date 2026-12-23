@@ -14,8 +14,11 @@ const TOUCH_EVERY_SECONDS = 120;
 const BCRYPT_ROUNDS = 12;
 
 // Brute-force protection: max failed logins per window
-const MAX_FAILS_PER_IP = 10;
-const MAX_FAILS_PER_EMAIL = 5;
+const MAX_FAILS_PER_IP = 10; //             any accounts, from one address
+const MAX_FAILS_PER_EMAIL_IP = 5; //        one account, from one address
+// One account from many addresses: high enough that a stranger can't lock the real admin out
+// with a few wrong passwords, low enough to stop a distributed password-guessing run
+const MAX_FAILS_PER_EMAIL = 30;
 const FAIL_WINDOW_MINUTES = 15;
 
 const sha256 = (value) => crypto.createHash("sha256").update(value).digest("hex");
@@ -32,12 +35,17 @@ export async function isLoginThrottled(email, ip) {
   const row = await queryOne(
     `SELECT
        SUM(ip = ?) AS ip_fails,
-       SUM(email = ?) AS email_fails
+       SUM(email = ?) AS email_fails,
+       SUM(email = ? AND ip = ?) AS pair_fails
      FROM login_attempts
      WHERE success = 0 AND created_at > (UTC_TIMESTAMP() - INTERVAL ? MINUTE) AND (ip = ? OR email = ?)`,
-    [ip, email, FAIL_WINDOW_MINUTES, ip, email]
+    [ip, email, email, ip, FAIL_WINDOW_MINUTES, ip, email]
   );
-  return Number(row?.ip_fails || 0) >= MAX_FAILS_PER_IP || Number(row?.email_fails || 0) >= MAX_FAILS_PER_EMAIL;
+  return (
+    Number(row?.ip_fails || 0) >= MAX_FAILS_PER_IP ||
+    Number(row?.pair_fails || 0) >= MAX_FAILS_PER_EMAIL_IP ||
+    Number(row?.email_fails || 0) >= MAX_FAILS_PER_EMAIL
+  );
 }
 
 export async function recordLoginAttempt(email, ip, success) {
@@ -131,15 +139,15 @@ export async function requireAdmin({ perm } = {}) {
   try {
     admin = await getCurrentAdmin();
   } catch (err) {
-    if (err instanceof DatabaseUnavailableError) redirect(`/admin/login?db=${err.kind}`);
+    if (err instanceof DatabaseUnavailableError) redirect(`/adminportal?db=${err.kind}`);
     throw err;
   }
   if (!admin) {
     // A cookie without a valid session means it timed out, was signed out elsewhere or the account was disabled
     const hadSession = (await cookies()).has(SESSION_COOKIE);
-    redirect(hadSession ? "/admin/login?expired=1" : "/admin/login");
+    redirect(hadSession ? "/adminportal?expired=1" : "/adminportal");
   }
-  if (perm && !can(admin, perm)) redirect("/admin?denied=1");
+  if (perm && !can(admin, perm)) redirect("/adminportal?denied=1");
   return admin;
 }
 

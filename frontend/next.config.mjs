@@ -22,6 +22,30 @@ const lanAddresses = Object.values(os.networkInterfaces())
   .filter((i) => i && i.family === "IPv4" && !i.internal)
   .map((i) => i.address);
 
+const isProd = process.env.NODE_ENV === "production";
+
+/**
+ * Content-Security-Policy. Inline scripts are needed by Next.js itself and by the tracking snippets;
+ * the policy still blocks plugins, <base> hijacking, framing by other sites and form posts to other sites.
+ */
+function csp({ thirdParty }) {
+  const ext = thirdParty ? " https:" : "";
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}${ext}`,
+    `style-src 'self' 'unsafe-inline'${ext}`,
+    "img-src 'self' data: blob: https:",
+    `font-src 'self' data:${ext}`,
+    `connect-src 'self'${ext}${isProd ? "" : " ws: wss:"}`,
+    `frame-src 'self'${ext}`,
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+    ...(isProd ? ["upgrade-insecure-requests"] : []),
+  ].join("; ");
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
@@ -35,16 +59,24 @@ const nextConfig = {
     remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }],
   },
   async headers() {
+    const common = [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+      { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+      // Browsers remember to use HTTPS only (sent in production, where the site runs behind HTTPS)
+      ...(isProd ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }] : []),
+    ];
     return [
-      {
-        source: "/(.*)",
-        headers: [
-          { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-        ],
-      },
+      // Website: Google Tag Manager / Analytics / Ads and the admin's custom code load scripts from other sites
+      { source: "/((?!adminportal|media/).*)", headers: [...common, { key: "Content-Security-Policy", value: csp({ thirdParty: true }) }] },
+      // Admin panel: only this site's own scripts
+      // The address isn't listed in robots.txt (that would advertise it); search engines are told not to index it instead
+      { source: "/adminportal/:path*", headers: [...common, { key: "Content-Security-Policy", value: csp({ thirdParty: false }) }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/adminportal", headers: [...common, { key: "Content-Security-Policy", value: csp({ thirdParty: false }) }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      // Uploaded images set their own sandbox policy in their route
+      { source: "/media/:path*", headers: common },
     ];
   },
 };

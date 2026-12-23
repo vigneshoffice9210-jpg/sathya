@@ -16,5 +16,5 @@ export async function clearLogsAction(fd) {
   const mode = MODES[String(fd.get("mode"))] ? String(fd.get("mode")) : "old";
   const res = await query(MODES[mode].sql);
   await logActivity(admin, "delete", { type: "logs", id: 0, summary: `${MODES[mode].label} (${res.affectedRows} removed)` });
-  revalidatePath("/admin/logs");
+  revalidatePath("/adminportal/logs");
 }

@@ -5,9 +5,10 @@ import { EMAIL_RE } from "@backend/lib/validation";
 import { botAnswer } from "@backend/lib/chatbot";
 import { after } from "next/server";
 import { logEvent } from "@backend/lib/logs";
+import { formTokenProblem, hit } from "@backend/lib/guard";
 import { notifyTeamOfVisitorMessage, sendLiveChatEmail } from "@backend/lib/mail";
 import {
-  addLiveMessage, botContext, getVisitorChat, isTeamOnline, loadLiveMessages, newChatToken, setChatCookie,
+  addLiveMessage, botContext, clearChatCookie, getVisitorChat, isTeamOnline, loadLiveMessages, newChatToken, setChatCookie,
 } from "@backend/lib/livechat";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,9 @@ export const dynamic = "force-dynamic";
 const NO_STORE = { "Cache-Control": "no-store" };
 const MAX_LEN = 1000;
 const MAX_CHATS_PER_IP_HOUR = 5;
+const MAX_CHATS_PER_IP_DAY = 15;
 const MAX_MESSAGES_PER_MINUTE = 15;
+const MAX_VISITOR_MESSAGES_PER_CHAT = 200;
 const BOT_QUIET_MINUTES = 15; // the assistant stays quiet while a person from the team is replying
 
 const json = (data, status = 200) => Response.json(data, { status, headers: NO_STORE });
@@ -64,6 +67,11 @@ export async function GET(request) {
   try {
     const [chat, online] = await Promise.all([getVisitorChat(), isTeamOnline()]);
     if (!chat) return json({ chat: null, messages: [], unread: 0, online });
+    // A chat that ended over a day ago is forgotten: the visitor gets a fresh start
+    if (chat.status === "closed" && chat.closed_at && Date.now() - new Date(chat.closed_at).getTime() > 24 * 3600_000) {
+      await clearChatCookie();
+      return json({ chat: null, messages: [], unread: 0, online });
+    }
     await touchVisitor(chat.id);
     return json({ ...(await chatState(chat, afterId, searchParams.get("seen") === "1")), online });
   } catch (err) {
@@ -84,6 +92,7 @@ export async function POST(request) {
   } catch {
     return fail("Unsupported request.");
   }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return fail("Unsupported request.");
 
   try {
     const settings = await getSettings();
@@ -100,6 +109,12 @@ export async function POST(request) {
       }
       return json({ ok: true });
     }
+    // "Start a new chat" after one ended: forget the old one, so it doesn't come back on every page
+    if (body.action === "forget") {
+      const chat = await getVisitorChat();
+      if (!chat || chat.status !== "open") await clearChatCookie();
+      return json({ ok: true });
+    }
     return fail("Unknown action.");
   } catch (err) {
     console.error("[live-chat] POST failed:", err.code || err.message);
@@ -111,6 +126,10 @@ export async function POST(request) {
 async function start(body, settings) {
   // Honeypot: pretend success for bots
   if (clean(body.website, 100)) return json({ ok: true, chat: { status: "open" }, messages: [] });
+  // Signed token from the page: scripts posting directly get the same pretend success
+  const tokenProblem = formTokenProblem(body.ft);
+  if (tokenProblem?.fake) return json({ ok: true, chat: { status: "open" }, messages: [] });
+  if (tokenProblem) return fail(tokenProblem.message, 400, { renew: !!tokenProblem.renew });
 
   const data = {
     name: clean(body.name, 100),
@@ -128,11 +147,10 @@ async function start(body, settings) {
   if (!data.page.startsWith("/")) data.page = null;
 
   const { ip, userAgent } = await requestInfo();
-  const recent = await queryOne(
-    "SELECT COUNT(*) AS n FROM live_chats WHERE ip = ? AND created_at > UTC_TIMESTAMP() - INTERVAL 1 HOUR",
-    [ip]
-  );
-  if (Number(recent?.n) >= MAX_CHATS_PER_IP_HOUR) {
+  // Counted atomically, so parallel requests can't all slip under the limit
+  const hourly = await hit(`chat:ip:${ip}`, MAX_CHATS_PER_IP_HOUR, 3600);
+  const daily = hourly.ok ? await hit(`chat:ipday:${ip}`, MAX_CHATS_PER_IP_DAY, 86400) : hourly;
+  if (!hourly.ok || !daily.ok) {
     return fail("You've started several chats in a short time. Please wait a while, or use the contact form.", 429);
   }
 
@@ -172,11 +190,12 @@ async function send(body, settings, afterId) {
   const text = clean(body.body, MAX_LEN);
   if (!text) return fail("Type a message first.");
 
-  const recent = await queryOne(
-    "SELECT COUNT(*) AS n FROM live_chat_messages WHERE chat_id = ? AND sender = 'visitor' AND created_at > UTC_TIMESTAMP() - INTERVAL 1 MINUTE",
-    [chat.id]
-  );
-  if (Number(recent?.n) >= MAX_MESSAGES_PER_MINUTE) return fail("You're sending messages too quickly. Please wait a moment.", 429);
+  const perMinute = await hit(`chat:msg:${chat.id}`, MAX_MESSAGES_PER_MINUTE, 60);
+  if (!perMinute.ok) return fail("You're sending messages too quickly. Please wait a moment.", 429);
+  const total = await queryOne("SELECT COUNT(*) AS n FROM live_chat_messages WHERE chat_id = ? AND sender = 'visitor'", [chat.id]);
+  if (Number(total?.n) >= MAX_VISITOR_MESSAGES_PER_CHAT) {
+    return fail("This chat has reached its message limit. Please start a new chat or use the contact form.", 429, { closed: true });
+  }
 
   await addLiveMessage(chat.id, "visitor", text);
   await touchVisitor(chat.id);

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { refreshSite } from "../lib/refresh";
 import { requireAdmin } from "../lib/auth";
 import { can } from "../lib/permissions";
 import { logActivity } from "../lib/activity";
@@ -61,7 +62,7 @@ export async function saveTrackingAction(_prev, fd) {
     type: "tracking", id: 0,
     summary: changed.length ? `Tags & tracking: ${changed.join(", ")}` : "Saved tags & tracking (no changes)",
   });
-  revalidatePath("/", "layout");
+  refreshSite();
   return { ok: true, message: ["Saved. The website now uses these settings.", ...notes].join(" ") };
 }
 
@@ -78,8 +79,8 @@ function readServiceAccount(text) {
     return { error: "This isn't a service-account key. In Google Cloud → IAM & Admin → Service accounts → Keys, choose Add key → JSON." };
   }
   // Keep only what's needed to sign in
-  const { type, project_id, private_key_id, private_key, client_email, client_id, token_uri } = json;
-  return { account: { type, project_id, private_key_id, private_key, client_email, client_id, token_uri } };
+  const { type, project_id, private_key_id, private_key, client_email, client_id } = json;
+  return { account: { type, project_id, private_key_id, private_key, client_email, client_id } };
 }
 
 export async function saveGoogleConnectionAction(_prev, fd) {
@@ -135,7 +136,7 @@ export async function saveGoogleConnectionAction(_prev, fd) {
   globalThis.__googleTokens?.clear();
   const changed = Object.keys(values).filter((k) => String(before[k] ?? "") !== String(values[k] ?? "")).map((k) => (k === "google_sa_json" ? "service-account key" : k));
   await logActivity(admin, "update", { type: "google", id: 0, summary: changed.length ? `Google connection: ${changed.join(", ")}` : "Saved Google connection (no changes)" });
-  revalidatePath("/admin/site-kit");
+  revalidatePath("/adminportal/site-kit");
   return { ok: true, message: "Saved. Use “Test connection” to check that Google gives access." };
 }
 
@@ -150,7 +151,7 @@ export async function refreshSiteKitAction() {
   const admin = await requireAdmin({ perm: "sitekit" });
   await clearGoogleCache("gsc:");
   await clearGoogleCache("ga4:");
-  revalidatePath("/admin/site-kit");
+  revalidatePath("/adminportal/site-kit");
   await logActivity(admin, "update", { type: "google", id: 0, summary: "Refreshed Site Kit reports" });
   return { ok: true };
 }
@@ -162,6 +163,6 @@ export async function runPageSpeedAction(strategy) {
   if (Date.now() - (lastRun.get(s) || 0) < 20_000) return { error: "A test was just started. Wait a few seconds and try again." };
   lastRun.set(s, Date.now());
   const result = await runPageSpeed(s);
-  revalidatePath("/admin/site-kit");
+  revalidatePath("/adminportal/site-kit");
   return result.error ? { error: result.error } : { ok: true };
 }

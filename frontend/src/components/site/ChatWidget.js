@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { botAnswer, parseBotMessage, QUICK_REPLIES } from "@backend/lib/chatbot";
 import { EMAIL_RE } from "@backend/lib/validation";
 import { track } from "./track";
+import useFormToken from "./useFormToken";
 
 const API = "/api/live-chat";
 const OPEN_POLL_MS = 4000;
@@ -71,6 +72,7 @@ export default function ChatWidget({ config, ctx }) {
   const [typing, setTyping] = useState(false);
   const [text, setText] = useState("");
   const [form, setForm] = useState({ name: "", email: "", phone: "", message: "", website: "" });
+  const formToken = useFormToken({ lazy: true });
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
   const [notice, setNotice] = useState("");
@@ -84,6 +86,31 @@ export default function ChatWidget({ config, ctx }) {
   const modeRef = useRef("bot");
   useEffect(() => { openRef.current = open; }, [open]);
   useEffect(() => { modeRef.current = mode; }, [mode]);
+  // After "Start a new chat" the ended chat must not come back, even if a poll answers before the server forgot it
+  const forgotRef = useRef(false);
+
+  // The assistant conversation (before the team joins) lives only in the browser: keep it for this visit,
+  // so reloading or opening another page doesn't start it over
+  const restored = useRef(false);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem("lc-bot") || "null");
+      if (saved?.msgs?.length) {
+        localId = Math.max(localId, ...saved.msgs.map((m) => Number(String(m.id).slice(1)) || 0));
+        setBotMsgs(saved.msgs.slice(-60));
+        if (saved.mode === "form") setMode((m) => (m === "live" ? m : "form"));
+        if (saved.form) setForm((f) => ({ ...f, ...saved.form, website: "" }));
+      }
+    } catch {}
+    restored.current = true;
+  }, []);
+  useEffect(() => {
+    if (!restored.current || mode === "live") return;
+    const { website, ...fields } = form;
+    try { sessionStorage.setItem("lc-bot", JSON.stringify({ msgs: botMsgs.slice(-60), mode, form: fields })); } catch {}
+  }, [botMsgs, mode, form]);
+  // Get the bot-protection token as soon as the "Talk to our team" form opens
+  useEffect(() => { if (open && mode === "form") formToken.prime(); }, [open, mode, formToken.prime]);
 
   const scrollToEnd = () => requestAnimationFrame(() => { const el = listRef.current; if (el) el.scrollTop = el.scrollHeight; });
 
@@ -102,7 +129,8 @@ export default function ChatWidget({ config, ctx }) {
       if (!res.ok) return null;
       const data = await res.json();
       setOnline(Boolean(data.online));
-      if (data.chat) {
+      // An ended chat stays visible ("This chat has ended" + Start a new chat) until the visitor starts a new one
+      if (data.chat && !(data.chat.status !== "open" && forgotRef.current)) {
         mergeLive(data);
         if (modeRef.current !== "live") setMode("live");
         setUnread(seen ? 0 : data.unread);
@@ -206,15 +234,18 @@ export default function ChatWidget({ config, ctx }) {
       const res = await fetch(API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "start", ...form, page: pathname }),
+        body: JSON.stringify({ action: "start", ...form, page: pathname, ft: await formToken.ensure() }),
       });
       const data = await res.json().catch(() => ({}));
+      if (data.renew) formToken.renew();
       if (!res.ok || !data.ok) {
         if (data.errors) setErrors(data.errors);
         setNotice(data.message || "We couldn't start the chat. Please try again.");
         return;
       }
       track("chat_start", { page: pathname });
+      forgotRef.current = false; // this new chat may be closed later, and the visitor should then see it
+      try { sessionStorage.removeItem("lc-bot"); } catch {}
       lastId.current = 0;
       setLive({ chat: null, messages: [] });
       mergeLive(data);
@@ -269,6 +300,10 @@ export default function ChatWidget({ config, ctx }) {
   };
 
   const restart = () => {
+    // Unlink this browser from the ended chat, so it doesn't reappear on the next page or poll
+    forgotRef.current = true;
+    try { sessionStorage.removeItem("lc-bot"); } catch {}
+    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "forget" }) }).catch(() => {});
     lastId.current = 0;
     setLive({ chat: null, messages: [] });
     setBotMsgs([local("bot", config.welcome)]);
@@ -340,7 +375,7 @@ export default function ChatWidget({ config, ctx }) {
           )}
 
           {mode === "form" && (
-            <form className="lc-form" onSubmit={startChat} noValidate>
+            <form className="lc-form" onSubmit={startChat} onFocusCapture={formToken.prime} noValidate>
               <p className="lc-form__title">Talk to our team</p>
               <div className="lc-field">
                 <label htmlFor="lc-name">Your name *</label>

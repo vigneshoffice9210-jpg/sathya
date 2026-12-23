@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { STORAGE_DIR } from "./paths";
+import { hit } from "./guard";
 
 // Uploaded images live outside /public (Next.js only serves files that existed at build time from there)
 // and are served by frontend/src/app/media/[name]/route.js.
@@ -35,6 +36,8 @@ export async function saveImageUpload(file, { allowIco = false } = {}) {
   const buf = Buffer.from(await file.arrayBuffer());
   const ext = sniff(buf);
   if (!ext || (ext === "ico" && !allowIco)) return { error: "Upload a PNG, JPG, WEBP or GIF image." };
+  // Only signed-in team members upload, but a stolen session shouldn't be able to fill the disk
+  if (!(await hit("uploads:hour", 200, 3600)).ok) return { error: "Too many images were uploaded in the last hour. Please try again later." };
   const name = `${crypto.randomBytes(12).toString("hex")}.${ext}`;
   await fs.mkdir(UPLOAD_DIR, { recursive: true });
   await fs.writeFile(path.join(UPLOAD_DIR, name), buf);

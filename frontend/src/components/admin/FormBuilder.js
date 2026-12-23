@@ -368,6 +368,7 @@ export default function FormBuilder({ form, siteUrl, isNew = false }) {
               <div className="a-field">
                 <label htmlFor="notify_subject">Subject</label>
                 <input id="notify_subject" name="notify_subject" maxLength={200} defaultValue={s.notify_subject} />
+                <small className="a-hint">You can use: {placeholders.map((p) => <code key={p} className="fb-ph">{`{${p}}`}</code>)}</small>
               </div>
             </div>
           </section>
@@ -387,8 +388,8 @@ export default function FormBuilder({ form, siteUrl, isNew = false }) {
               <label htmlFor="autoreply_message">Message</label>
               <textarea id="autoreply_message" name="autoreply_message" rows={7} maxLength={3000} defaultValue={s.autoreply_message} />
             </div>
-            <p className="a-hint">You can use: {placeholders.map((p) => <code key={p} className="fb-ph">{`{${p}}`}</code>)}</p>
-            <p className="a-hint">Emails use the server set up in <a href="/admin/settings#email">Site settings → Email</a>. Every email sent or failed shows in <a href="/admin/logs?source=email">Error logs</a>.</p>
+            <p className="a-hint">You can use: {["form", "site", "name", "first_name", "email"].map((p) => <code key={p} className="fb-ph">{`{${p}}`}</code>)}. Answers to other questions aren't added to this email, so the form can't be used to send other people's words to any address.</p>
+            <p className="a-hint">Emails use the server set up in <a href="/adminportal/settings#email">Site settings → Email</a>. Every email sent or failed shows in <a href="/adminportal/logs?source=email">Error logs</a>.</p>
           </section>
         </div>
       </Tabs>

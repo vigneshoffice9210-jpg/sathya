@@ -4,10 +4,12 @@ import { subscribeNewsletter } from "@backend/actions/site-actions";
 import { EMAIL_RE } from "@backend/lib/validation";
 import { toast } from "./toast";
 import { track } from "./track";
+import useFormToken from "./useFormToken";
 
 export default function NewsletterForm() {
   const [msg, setMsg] = useState({ text: "", ok: false });
   const [pending, startTransition] = useTransition();
+  const formToken = useFormToken({ lazy: true });
 
   const onSubmit = (e) => {
     e.preventDefault();
@@ -19,15 +21,19 @@ export default function NewsletterForm() {
       return;
     }
     startTransition(async () => {
-      const res = await subscribeNewsletter(new FormData(form));
+      const fd = new FormData(form);
+      fd.set("_ft", await formToken.ensure());
+      const res = await subscribeNewsletter(fd);
       setMsg({ text: res.message, ok: res.ok });
-      if (res.ok) { toast("Subscribed to the newsletter ✓"); track("sign_up", { method: "newsletter" }); form.reset(); }
+      if (res.renew) formToken.renew();
+      if (res.ok) { toast("Subscribed to the newsletter ✓"); track("sign_up", { method: "newsletter" }); form.reset(); formToken.renew(); }
     });
   };
 
   return (
     <>
-      <form className="newsletter" onSubmit={onSubmit} noValidate>
+      <form className="newsletter" onSubmit={onSubmit} onFocusCapture={formToken.prime} onPointerDownCapture={formToken.prime} noValidate>
+        <input className="hp" name="website" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" defaultValue="" />
         <label htmlFor="nlEmail" className="sr-only">Email address</label>
         <input
           type="email" id="nlEmail" name="email" placeholder="Your email" autoComplete="email" maxLength={190}
